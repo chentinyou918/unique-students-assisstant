@@ -1,0 +1,10 @@
+node_modules/
+functions/node_modules/
+functions/.env
+functions/.env.*
+key.txt
+*.key
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+.DS_Store

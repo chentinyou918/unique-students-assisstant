@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FocusTerm — 大學生專注學期與知識工作台</title>
+  <meta name="description" content="FocusTerm 大學生專注學期與知識工作台：整合任務排程、成績加權試算與期末反推、零干擾知識儲存庫與長期目標里程碑追蹤。" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('focusterm_theme');
+        document.documentElement.setAttribute(
+          'data-theme',
+          t === 'swiss' || t === 'midnight' ? t : 'paper'
+        );
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'paper');
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/main.css" />
+</head>
+<body>
+  <!-- 桌機側欄收合時的左上展開浮動鈕 -->
+  <button
+    type="button"
+    id="desktopSidebarExpandBtn"
+    class="floating-expand-btn"
+    title="展開側邊功能欄"
+    aria-label="展開側邊功能欄"
+  >
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M9 3v18" />
+      <path d="m14 9 3 3-3 3" />
+    </svg>
+    <span>功能欄</span>
+  </button>
+
+  <!-- 手機版抽屜遮罩 -->
+  <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- 左側可收合模組化功能欄 -->
+    <aside id="appSidebar" class="app-sidebar" aria-label="主功能導覽欄">
+      <div class="sidebar-header">
+        <div class="brand-group">
+          <div class="brand-logo" aria-hidden="true">F</div>
+          <div class="brand-text">
+            <span class="brand-title">FocusTerm</span>
+            <span class="brand-subtitle">專注學期工作台</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          id="sidebarCollapseBtn"
+          class="icon-btn"
+          title="收合側欄"
+          aria-label="收合側欄"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <path d="M9 3v18" />
+            <path d="m16 15-3-3 3-3" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 模組導覽區（由 js/app.js 的 NAV_MODULES 動態渲染） -->
+      <div class="sidebar-section-label">學期模組</div>
+      <nav id="sidebarNav" class="sidebar-nav" aria-label="功能模組列表"></nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <!-- 側欄底部固定精巧 AI 投遞箱 -->
+      <div class="sidebar-ai-wrapper">
+        <div
+          id="aiDropzone"
+          class="ai-dropzone"
+          role="button"
+          tabindex="0"
+          aria-label="AI 智慧投遞箱：拖曳 PDF 或點擊貼上課綱、公告與筆記"
+        >
+          <div class="ai-dropzone-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12" />
+              <path d="m8 11 4 4 4-4" />
+              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+            </svg>
+          </div>
+          <div class="ai-dropzone-body">
+            <div class="ai-dropzone-title">
+              <span>✨ AI 智慧投遞箱</span>
+            </div>
+            <p id="aiDropzoneHint" class="ai-dropzone-desc">
+              拖曳 PDF（≤6MB）或點擊貼上課綱／公告／筆記
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 側欄底部三段式主題切換鈕（登入區塊上方） -->
+      <div class="sidebar-theme-wrapper">
+        <div id="themeSwitcher" class="sidebar-theme-switcher" role="group" aria-label="視覺主題切換">
+          <button type="button" class="theme-seg-btn" data-theme-select="paper" title="暖紙 × 墨藍">暖紙</button>
+          <button type="button" class="theme-seg-btn" data-theme-select="swiss" title="瑞士極簡">極簡</button>
+          <button type="button" class="theme-seg-btn" data-theme-select="midnight" title="深夜 × 冰藍">深夜</button>
+        </div>
+      </div>
+
+      <!-- 底部帳號登入與狀態區 -->
+      <div id="authSection" class="sidebar-auth"></div>
+    </aside>
+
+    <!-- 右側主體：手機導覽列 + 頂部智慧提醒列 + 中間工作與專注閱讀區 -->
+    <div class="app-main-column">
+      <!-- 手機版頂部漢堡選單列（< 768px 顯示） -->
+      <header id="mobileTopHeader" class="mobile-top-header">
+        <button
+          type="button"
+          id="mobileMenuBtn"
+          class="icon-btn"
+          aria-label="開啟功能選單"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+        <span class="mobile-brand-title">FocusTerm</span>
+        <button
+          type="button"
+          id="mobileQuickAiBtn"
+          class="btn btn-soft btn-sm"
+        >
+          ✨ AI 投遞
+        </button>
+      </header>
+
+      <!-- 頂部可收合智慧提醒列 -->
+      <section id="topAlertBar" class="top-alert-bar" aria-label="智慧學期提醒列"></section>
+
+      <!-- 中間主工作與專注閱讀區 -->
+      <main id="mainWorkspace" class="main-workspace">
+        <!-- AI 辨識確認入庫面板（有待確認解析結果時呈現於最上方） -->
+        <section id="aiConfirmSection" class="ai-confirm-host" hidden></section>
+
+        <!-- 當前模組內容或專注筆記閱讀視圖 -->
+        <section id="moduleContainer" class="module-container"></section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 輕量視窗 1：AI 智慧投遞視窗（支援 PDF <= 6MB、貼純文字、2 顆一鍵範例按鈕） -->
+  <div id="aiIngestModal" class="modal-overlay" hidden>
+    <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="aiModalTitle" class="modal-title">✨ AI 課綱／公告／筆記投遞箱</h2>
+          <p class="modal-subtitle">自動提取待辦考試作業、配分規則與結構化知識卡，先預覽修改再決定是否入庫。</p>
+        </div>
+        <button type="button" id="closeAiModalBtn" class="icon-btn" aria-label="關閉視窗">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- 一鍵範例區 -->
+        <div class="sample-bar">
+          <span class="sample-bar-label">無檔案快速體驗：</span>
+          <button type="button" id="sampleSyllabusBtn" class="btn btn-soft btn-sm">
+            📄 課綱公告範例
+          </button>
+          <button type="button" id="sampleNotesBtn" class="btn btn-soft btn-sm">
+            📝 上課筆記範例
+          </button>
+        </div>
+
+        <!-- PDF 檔案選擇 / 拖曳區 -->
+        <div id="modalPdfDropArea" class="modal-pdf-drop">
+          <input
+            type="file"
+            id="aiPdfFileInput"
+            accept="application/pdf,.pdf"
+            hidden
+          />
+          <div id="modalPdfEmptyState" class="modal-pdf-empty">
+            <span class="pdf-badge">PDF ≤ 6 MB</span>
+            <span>拖曳課程 PDF 至此，或</span>
+            <button type="button" id="selectPdfBtn" class="btn-link">點擊選擇檔案</button>
+          </div>
+          <div id="modalPdfSelectedState" class="modal-pdf-selected" hidden>
+            <div class="pdf-file-info">
+              <span class="pdf-badge">已附加 PDF</span>
+              <span id="selectedPdfName" class="pdf-file-name"></span>
+              <span id="selectedPdfSize" class="pdf-file-size"></span>
+            </div>
+            <button type="button" id="clearPdfBtn" class="btn btn-ghost btn-sm">移除檔案</button>
+          </div>
+        </div>
+
+        <!-- 純文字貼上區 -->
+        <div class="form-group">
+          <label for="aiTextInput" class="form-label">貼上純文字（課綱、期中期末公告、作業說明或課堂筆記，可與 PDF 搭配補充）</label>
+          <textarea
+            id="aiTextInput"
+            class="form-textarea"
+            rows="8"
+            placeholder="在此貼上文字內容，或點擊上方「課綱公告範例」／「上課筆記範例」一鍵帶入測試資料..."
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="cancelAiModalBtn" class="btn btn-ghost">取消</button>
+        <button type="button" id="runAiIngestBtn" class="btn btn-primary">
+          ✨ 開始 AI 智慧解析
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕量視窗 2：通用表單彈窗（新增/編輯任務、科目、筆記、長期目標與 AI 拆解里程碑） -->
+  <div id="genericModal" class="modal-overlay" hidden>
+    <div id="genericModalCard" class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <h2 id="genericModalTitle" class="modal-title"></h2>
+          <p id="genericModalSubtitle" class="modal-subtitle"></p>
+        </div>
+        <button type="button" id="closeGenericModalBtn" class="icon-btn" aria-label="關閉視窗">✕</button>
+      </div>
+      <div id="genericModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 全域非阻塞 Toast 訊息容器 -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
