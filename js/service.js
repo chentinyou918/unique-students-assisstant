@@ -528,7 +528,11 @@ async function invokeFocusTermFunction(requestPayload) {
       body: JSON.stringify(requestPayload)
     });
   } catch {
-    throw new Error('無法連線至雲端 AI 函式（focusTermAI），請確認網路連線或已部署 Cloud Functions。');
+    const netErr = new Error(
+      'AI 服務暫時忙碌或網路連線中斷 (503)，無法連線至 focusTermAI，請稍後再按一次重試。'
+    );
+    netErr.httpStatus = 503;
+    throw netErr;
   }
 
   const data = await response.json().catch(() => null);

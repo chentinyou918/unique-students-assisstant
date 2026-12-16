@@ -642,7 +642,9 @@ async function executeAiIngest({ pdfFile = null, text = '', triggerBtn = null })
 
     if (confirmHost) {
       confirmHost.hidden = false;
-      confirmHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      requestAnimationFrame(() => {
+        confirmHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     }
   } catch (err) {
     state.pendingIngestDraft = previousDraft;

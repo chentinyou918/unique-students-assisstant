@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>W14_學生操作測試檢核表</title>
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 12mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      color: #1F1F1E;
+      background: #FFFFFF;
+      font-size: 11px;
+      line-height: 1.55;
+      margin: 0;
+      padding: 18px 22px;
+    }
+    h1 {
+      font-size: 18px;
+      margin: 0 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #2E4A7D;
+      color: #1F1F1E;
+    }
+    h2 {
+      font-size: 14px;
+      margin: 16px 0 8px;
+      color: #2E4A7D;
+      page-break-after: avoid;
+    }
+    h3 { font-size: 12px; margin: 12px 0 6px; }
+    p, li { margin: 4px 0; }
+    ul, ol { padding-left: 20px; margin: 6px 0; }
+    hr { border: none; border-top: 1px solid #E6E2D8; margin: 12px 0; }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      background: #F4F2ED;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 10px;
+      word-break: break-all;
+    }
+    a { color: #2E4A7D; text-decoration: none; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px;
+      table-layout: fixed;
+    }
+    th, td {
+      border: 1px solid #D1CCC0;
+      padding: 5px 6px;
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    th {
+      background: #F3F1EC;
+      font-weight: 600;
+      color: #1F1F1E;
+    }
+    tr { page-break-inside: avoid; }
+    .status-ok { background: #EEF2FF; color: #3B5BDB; font-weight: 600; }
+    .status-warn { background: #FFFBEB; color: #D97706; font-weight: 600; }
+    .status-fail { background: #FEF2F2; color: #DC2626; font-weight: 600; }
+    @media print {
+      body { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+<h1>W14 學生操作測試檢核表：FocusTerm</h1>
+<ul>
+<li><strong>專案名稱</strong>：FocusTerm — 大學生專注學期與知識工作台</li>
+<li><strong>線上測試網址</strong>：<code>https://chentinyou918.github.io/unique-students-assisstant/</code></li>
+<li><strong>測試前置說明</strong>：請使用本人授權之 Google 帳號登入，並以虛構測試資料操作（避免覆蓋真實重要紀錄）。</li>
+<li><strong>回填規則（依 <code>app-basic-testing-mentor</code> v1.4.0 規範與實測追蹤）</strong>：</li>
+<li>測試結果欄使用 <strong><code>通過</code></strong> ／ <strong><code>失敗</code></strong> ／ <strong><code>未測試</code></strong> ／ <strong><code>修復後待複測</code></strong> ／ <strong><code>不會操作</code></strong> ／ <strong><code>不適用</code></strong>（凡涉及本次剛修復尚未重新線上實測之 AI 項目，一律誠實標註 <strong><code>修復後待複測</code></strong>，嚴禁預先改填「通過」）。</li>
+<li><strong>問題備註</strong>欄：如實紀錄實測過程中發生之問題、根因與程式碼修正歷程，以利複測對照驗證。</li>
+</ul>
+<hr>
+<h2>學生操作測試案例清單（固定 7 欄）</h2>
+<table><thead><tr>
+<th>編號</th>
+<th>測試項目</th>
+<th>操作步驟</th>
+<th>測試目的</th>
+<th>預期結果</th>
+<th>測試結果</th>
+<th>問題備註</th>
+</tr></thead><tbody>
+<tr>
+<td>S001</td>
+<td>開啟線上展示網址</td>
+<td>開啟 FocusTerm 線上網址並檢視首頁版面</td>
+<td>確認展示網站可正常載入且無破版</td>
+<td>正常顯示左側功能欄、頂部智慧提醒列與任務排程主畫面。</td>
+<td class="status-ok">通過</td>
+<td>已修正 <code>index.html</code> 與 JS 模組之靜態資源引用為 <code>./css/main.css</code>、<code>./js/app.js</code> 相對路徑，解決 GitHub Pages 子目錄部署載入問題後驗證通過。</td>
+</tr>
+<tr>
+<td>S002</td>
+<td>未登入寫入防呆</td>
+<td>未登入狀態下點右上「+ 新增任務」</td>
+<td>確認未登入時會攔截寫入並提示登入</td>
+<td>畫面右下彈出提示要求先點左下角「Google 帳號登入」，未開啟新增表單。</td>
+<td class="status-ok">通過</td>
+<td>由 <code>ensureLoggedInOrWarn()</code> 攔截未登入寫入並提示登入。</td>
+</tr>
+<tr>
+<td>S003</td>
+<td>Google 帳號登入</td>
+<td>點左下「Google 帳號登入」→ 選擇本人測試帳號完成授權</td>
+<td>確認能透過 Google 帳號登入系統</td>
+<td>左下角顯示個人頭像、名稱、信箱與「登出」鈕，並載入個人資料。</td>
+<td class="status-ok">通過</td>
+<td>登入時瀏覽器 Console 可能出現 Firebase Auth 彈窗與 <code>Cross-Origin-Opener-Policy</code> 警告，屬 Chrome 正常跨來源視窗機制，不影響登入流程。</td>
+</tr>
+<tr>
+<td>S004</td>
+<td>AI 範例解析與預覽</td>
+<td>點左下「✨ AI 智慧投遞箱」→ 點「📄 課綱公告範例」→ 點「✨ 開始 AI 智慧解析」</td>
+<td>確認 AI 能拆解教材並先進入人工確認面板</td>
+<td>按鈕依序顯示三階段進度後關閉視窗，主畫面出現「✨ AI 解析預覽（尚未寫入資料庫）」面板。</td>
+<td class="status-warn">修復後待複測</td>
+<td>初測遭遇 <code>focusTermAI</code> 回傳 <code>HTTP 503</code>（日誌顯示上游 <code>gemini-3.8-flash</code> / <code>gemini-3.5-flash</code> 高需求擁擠回 503，且 <code>25000ms</code> 單模型逾時設定偏短導致有效 33–56 秒推論被提前中斷），並伴隨彈窗成功後預覽區捲動未置頂感。本次已將單模型逾時調整為 <code>45000ms</code>、維持 <code>180ms</code> 跨模型快速切換、強化 <code>invokeFocusTermFunction</code> 503 錯誤訊息與彈窗紅字橫幅，並於 <code>executeAiIngest</code> 成功後透過 <code>requestAnimationFrame</code> 自動展開與捲動 <code>#aiConfirmSection</code>，待線上複測。</td>
+</tr>
+<tr>
+<td>S005</td>
+<td>AI 確認修改並批次入庫</td>
+<td>於確認面板修改一筆任務名稱、取消勾選一筆項目 → 點「✓ 確認入庫（批次寫入）」</td>
+<td>確認人工修改與勾選篩選後可批次存入系統</td>
+<td>確認面板關閉並提示入庫完成，僅有勾選且套用修改後的任務、配分與知識卡出現在各模組。</td>
+<td class="status-ok">通過</td>
+<td>初測遭遇「Firestore 權限不足」導致重新整理後資料消失；已修正 <code>firestore.rules</code> 開放已登入本人讀寫 <code>users/{uid}</code> 及 <code>/{document=**}</code> 子集合，並於 <code>js/service.js</code> 加入 <code>ensureFirestoreSafeData()</code> 遞迴正規化防 <code>undefined</code> 後複測通過（完整由 S004 銜接 S005 之端到端流程仍待 S004 複測一併確認）。</td>
+</tr>
+<tr>
+<td>S006</td>
+<td>PDF 檔案格式與大小防呆</td>
+<td>點「✨ AI 智慧投遞箱」→ 點「點擊選擇檔案」選取非 PDF 或超過 6MB 檔案，再重選同一檔案</td>
+<td>確認錯誤檔案會被阻擋且允許重複選取檢查</td>
+<td>兩次選取皆彈出檔案格式或超過 6MB 錯誤提示，檔案不會被掛載。</td>
+<td class="status-ok">通過</td>
+<td>已修正選取非 PDF 或超過 6MB 檔案報錯後立即重置 <code>aiPdfFileInput.value = ''</code>，確保可連續重選同一檔案觸發 <code>change</code> 事件檢查。</td>
+</tr>
+<tr>
+<td>S007</td>
+<td>任務空白防呆與手動新增</td>
+<td>於「任務排程」點「+ 新增任務」→ 名稱留空試按儲存，再填名稱、選過去日期與佔分 30% → 點「儲存任務」</td>
+<td>確認表單空白防呆與逾期高權重任務排序正常</td>
+<td>空白時無法送出並提示必填；填妥儲存後新任務排在列表最上方並標示珊瑚紅「已逾期 X 天」。</td>
+<td class="status-ok">通過</td>
+<td>已補強 <code>parseDateToUtcMs()</code> 攔截 <code>2026-02-31</code> 等非法日曆日與空白名稱提示，且逾期任務正常顯示「已逾期 X 天」。</td>
+</tr>
+<tr>
+<td>S008</td>
+<td>任務篩選、編輯與刪除</td>
+<td>於「任務排程」切換「近 7 天危急／已完成」分頁與科目選單 → 對測試任務點「編輯」改名儲存 → 點「刪除」</td>
+<td>確認任務查詢篩選、修改與刪除功能正常</td>
+<td>分頁與科目可正確過濾清單，編輯後標題立即更新，點刪除後該筆測試任務自清單移除。</td>
+<td class="status-ok">通過</td>
+<td></td>
+</tr>
+<tr>
+<td>S009</td>
+<td>頂部智慧提醒列切換與收合</td>
+<td>檢視頂部提醒列 → 點「⇄ 看長期目標」（若有目標）或右上「▴」收合再點「展開提醒列 ▾」</td>
+<td>確認頂部智慧提醒列可顯示重點提醒並支援收合</td>
+<td>頂部優先顯示危急任務或停滯目標，且可正常收合為單行摘要列與重新展開。</td>
+<td class="status-ok">通過</td>
+<td></td>
+</tr>
+<tr>
+<td>S010</td>
+<td>成績配分檢核與目標滑桿反推</td>
+<td>點左側「成績試算」→ 點「+ 新增科目」選標準三段式建立 → 改為期中 40%（填 80 分）、期末 60%（留空）→ 拉動目標滑桿至 85 分 → 點「💾 儲存變更 *」</td>
+<td>確認配分 100% 檢核與目標分數即時反推算數精準</td>
+<td>顯示靛藍「配分總和 100% ✓」與累積 32 分，反推橫幅即時顯示剩餘項目平均至少需拿 88.3 分並成功儲存。</td>
+<td class="status-ok">通過</td>
+<td>已驗證配分 0%、剩餘權重 0%、負分與超過 100 分邊界值防呆，絕不出現 <code>NaN</code> 或 <code>Infinity</code>。</td>
+</tr>
+<tr>
+<td>S011</td>
+<td>成績超限目標警示</td>
+<td>於「成績試算」將同一測試科目的目標滑桿拉到 95 分</td>
+<td>確認超過理論滿分上限時會給予未達標警示</td>
+<td>反推橫幅轉為珊瑚紅底色，提示平均需超過 100 分（最高可達 92 分）建議下修目標。</td>
+<td class="status-ok">通過</td>
+<td></td>
+</tr>
+<tr>
+<td>S012</td>
+<td>知識庫搜尋與專注閱讀模式</td>
+<td>點左側「知識儲存庫」→ 輸入關鍵字搜尋筆記並點開卡片 → 點右上「🧘 開啟專注模式」→ 按鍵盤 Esc 鍵</td>
+<td>確認筆記搜尋與零干擾專注閱讀模式進出正常</td>
+<td>搜尋即時過濾不失焦；開啟專注模式後左側欄與頂部提醒列同時隱藏，按 Esc 即恢復原版面。</td>
+<td class="status-ok">通過</td>
+<td></td>
+</tr>
+<tr>
+<td>S013</td>
+<td>長期目標 AI 拆解里程碑</td>
+<td>點左側「長期目標」→ 點「✨ + 新增長期目標（支援 AI 拆解）」→ 填「準備多益 850 分」→ 點「✨ AI 拆解里程碑（4~6 步）」→ 點「儲存長期目標」</td>
+<td>確認 AI 能將大目標拆解為具體可勾選里程碑並儲存</td>
+<td>表單自動產生 4 至 6 條可修改的具體行動步驟，儲存後新增一張完成度 0% 的目標卡片。</td>
+<td class="status-warn">修復後待複測</td>
+<td>初測遭遇「找不到可用的 Gemini 模型（已嘗試：gemini-2.5-flash-lite, gemini-2.5-flash, gemini-2.0-flash）」錯誤，後續亦發現 <code>gemini-3.8-flash-lite</code> 404 及高峰時段 503。已修正 <code>functions/index.js</code> 透過 <code>ListModels</code> 動態探索並交錯排列多等級可用模型、將單模型逾時調整為 <code>45000ms</code> 與 <code>180ms</code> 快速換模型，並於前端 <code>#gmAiErrorBanner</code> 顯示常駐紅字錯誤提示，待線上複測。</td>
+</tr>
+<tr>
+<td>S014</td>
+<td>里程碑勾選與關聯任務連動推進</td>
+<td>於長期目標卡片勾選第一項里程碑（或點「⚡ 打卡推進」），並於任務排程新增關聯該目標的任務後勾選完成</td>
+<td>確認勾選里程碑與完成關聯任務會更新推進進度</td>
+<td>目標完成百分比與進度條即時上升，且狀態徽章更新為「今日已推進」。</td>
+<td class="status-ok">通過</td>
+<td>已補齊 <code>milestones</code> 空陣列（0/0）完成率顯示 <code>0%</code> 與 <code>lastActionAt</code> 缺漏防呆。</td>
+</tr>
+<tr>
+<td>S015</td>
+<td>重新整理網頁資料留存</td>
+<td>完成上述新增與修改後，在瀏覽器按下 F5 重新整理網頁</td>
+<td>確認所有個人學期資料與主題設定皆持久保存於雲端</td>
+<td>重整並自動還原登入態後，先前儲存的任務、配分分數、知識筆記與長期目標進度皆完整保留。</td>
+<td class="status-ok">通過</td>
+<td>初測曾因 Firestore 權限規則與 <code>undefined</code> 寫入錯誤導致重整後資料遺失；修正 <code>firestore.rules</code> 與 <code>ensureFirestoreSafeData()</code> 後已驗證留存正常。</td>
+</tr>
+<tr>
+<td>S016</td>
+<td>三套零綠色主題切換</td>
+<td>依序點擊左下角「暖紙」、「極簡」、「深夜」三顆主題鈕，並在「深夜」模式開啟新增任務視窗查看下拉選單</td>
+<td>確認三套主題配色切換正常且深夜模式文字清晰無綠色殘留</td>
+<td>畫面即時切換三種風格且無任何綠色區塊；深夜模式下輸入框與下拉選單文字對比清晰可讀。</td>
+<td class="status-ok">通過</td>
+<td>已修復 <code>midnight</code> 深夜模式下 <code>&lt;select&gt;</code> / <code>&lt;option&gt;</code> 與表單輸入框之背景及文字對比度，並全站清除綠色色碼。</td>
+</tr>
+<tr>
+<td>S017</td>
+<td>桌機側欄收合與手機版抽屜選單</td>
+<td>桌機版點側欄右上收合鈕再點左上「功能欄」展開；接著將瀏覽器縮窄至手機寬度，點左上漢堡選單鈕再點遮罩</td>
+<td>確認桌機側欄收合與手機版響應式抽屜導覽正常</td>
+<td>桌機可流暢收合與展開側欄；手機寬度自動改為頂部導覽列，可滑出左側抽屜並點擊遮罩收起且無水平破版。</td>
+<td class="status-ok">通過</td>
+<td>已驗證 <code>&lt; 768px</code> 手機抽屜與 <code>#sidebarBackdrop</code> 遮罩開關正常。</td>
+</tr>
+<tr>
+<td>S018</td>
+<td>登出清空個人畫面狀態</td>
+<td>點左下角「登出」按鈕</td>
+<td>確認登出後立即清除畫面上的個人資料確保隱私</td>
+<td>左下角恢復為「Google 帳號登入」按鈕，主畫面所有個人任務、成績、筆記與目標清單立即清空。</td>
+<td class="status-ok">通過</td>
+<td>已於 <code>js/app.js</code> 登出分支確保清空四大集合、<code>pendingIngestDraft</code>、<code>targetScoresMap</code> 與所有開啟彈窗。</td>
+</tr>
+</tbody></table>
+</body>
+</html>

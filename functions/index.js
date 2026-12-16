@@ -1,6 +1,6 @@
 /**
  * functions/index.js
- * FocusTerm 單支雲端 AI 閘道函式：focusTermAI（Node.js 20 / Firebase Functions Gen 2）
+ * FocusTerm 單支雲端 AI 閘道函式：focusTermAI（Node.js 22 / Firebase Functions Gen 2）
  *
  * 核心規格：
  * 1. 單支 HTTPS Cloud Function `focusTermAI`，啟用 CORS、timeoutSeconds: 120、memory: "512MiB"，
@@ -12,11 +12,10 @@
  *      { courseName, tasks[], gradingRules[], knowledgeCards[], suggestedGoalId }
  *    - mode: "breakdown_goal"：將長期目標與目標日拆解為 4~6 個具體可勾選里程碑 JSON：
  *      { title, targetDate, milestones: [{ id, text, done }] }
- * 5. 呼叫 Gemini REST API 時強制輸出 JSON（responseMimeType: "application/json" + responseSchema），
- *    並內建自動重試與備用模型切換：
- *    - 依序嘗試 ["gemini-3.8-flash", "gemini-3.8-flash-lite"]（若皆 404 則自動降級至可用備援模型確保服務不中斷）
- *    - 遇到 503、429 或 high demand / overloaded 等等待 2 秒重試 1 次，仍失敗則換下一個模型
- *    - 遇到 404 直接跳過換下一個模型
+ * 5. 呼叫 Gemini REST API 時強制輸出 JSON（responseMimeType: "application/json" + 標準 generationConfig），
+ *    並透過 ListModels 動態取得目前可用模型（依 flash-lite / flash / pro 交錯排序）與靜態備援清單進行自動切換：
+ *    - 遇到 503、429 或逾時等錯誤於 180ms 內快速切換至下一個模型，不對單一擁擠模型久等重試
+ *    - 遇到 404 清除模型快取並立即跳過換下一個模型
  */
 
 const { onRequest } = require('firebase-functions/v2/https');
@@ -43,7 +42,7 @@ const STATIC_FALLBACK_MODELS = [
 
 // 跨模型快速切換間隔（< 300ms，不在同一擁擠模型上傻等重試）
 const FAST_FAILOVER_DELAY_MS = 180;
-const PER_MODEL_TIMEOUT_MS = 25000;
+const PER_MODEL_TIMEOUT_MS = 45000;
 const DEFAULT_MAX_OUTPUT_TOKENS = 2048;
 const DEFAULT_TEMPERATURE = 0.3;
 const MAX_PDF_BYTES = 6 * 1024 * 1024; // 6 MB PDF 上限

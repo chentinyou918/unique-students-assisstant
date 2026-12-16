@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>W14_測試與驗收報告</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      color: #1F1F1E;
+      background: #FFFFFF;
+      font-size: 11px;
+      line-height: 1.55;
+      margin: 0;
+      padding: 18px 22px;
+    }
+    h1 {
+      font-size: 18px;
+      margin: 0 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #2E4A7D;
+      color: #1F1F1E;
+    }
+    h2 {
+      font-size: 14px;
+      margin: 16px 0 8px;
+      color: #2E4A7D;
+      page-break-after: avoid;
+    }
+    h3 { font-size: 12px; margin: 12px 0 6px; }
+    p, li { margin: 4px 0; }
+    ul, ol { padding-left: 20px; margin: 6px 0; }
+    hr { border: none; border-top: 1px solid #E6E2D8; margin: 12px 0; }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      background: #F4F2ED;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 10px;
+      word-break: break-all;
+    }
+    a { color: #2E4A7D; text-decoration: none; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px;
+      table-layout: fixed;
+    }
+    th, td {
+      border: 1px solid #D1CCC0;
+      padding: 5px 6px;
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    th {
+      background: #F3F1EC;
+      font-weight: 600;
+      color: #1F1F1E;
+    }
+    tr { page-break-inside: avoid; }
+    .status-ok { background: #EEF2FF; color: #3B5BDB; font-weight: 600; }
+    .status-warn { background: #FFFBEB; color: #D97706; font-weight: 600; }
+    .status-fail { background: #FEF2F2; color: #DC2626; font-weight: 600; }
+    @media print {
+      body { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+<h1>系統測試與驗收報告</h1>
+<ul>
+<li>專案／規格版本／程式版本／日期：FocusTerm（大學生專注學期與知識工作台）／<code>docs/W13_最終系統規格書.md</code>（W13 最終版）／<code>main</code> 分支（Node.js 22 Cloud Function <code>focusTermAI</code> + 原生前端 ES Modules）／2026-12-16</li>
+<li>學生操作表與 AI 技術表路徑及版本：</li>
+<li>學生操作測試檢核表：<a href="file:///c:/Users/chent/Desktop/gemini/pdf/docs/W14_學生操作測試檢核表.md">W14_學生操作測試檢核表.md</a>（<a href="file:///c:/Users/chent/Desktop/gemini/pdf/docs/W14_學生操作測試檢核表.csv">CSV</a>）</li>
+<li>AI 技術檢核表：<a href="file:///c:/Users/chent/Desktop/gemini/pdf/docs/W14_AI技術檢核表.md">W14_AI技術檢核表.md</a>（<a href="file:///c:/Users/chent/Desktop/gemini/pdf/docs/W14_AI技術檢核表.csv">CSV</a>）</li>
+</ul>
+<h2>結果摘要</h2>
+<ul>
+<li><strong>學生操作測試統計（共 18 項：<code>S001</code>–<code>S018</code>）</strong>：</li>
+<li><strong>通過</strong>：16 項（<code>S001</code>、<code>S002</code>、<code>S003</code>、<code>S005</code>、<code>S006</code>、<code>S007</code>、<code>S008</code>、<code>S009</code>、<code>S010</code>、<code>S011</code>、<code>S012</code>、<code>S014</code>、<code>S015</code>、<code>S016</code>、<code>S017</code>、<code>S018</code>；其中 <code>S005</code> 依賴 <code>S004</code> 解析產物之端到端完整串接仍需隨 <code>S004</code> 複測一併再確認）</li>
+<li><strong>失敗</strong>：0 項（初測失敗項目已完成程式修正並轉列修復後待複測）</li>
+<li><strong>修復後待複測（視同尚未完成最終線上實測驗證）</strong>：2 項（<code>S004</code> AI 範例解析與預覽、<code>S013</code> 長期目標 AI 拆解里程碑，須待開發者於線上完成複測確認後始得改為「通過」）</li>
+<li><strong>未測試／不會操作／不適用</strong>：0 項／0 項／0 項</li>
+<li><strong>AI 技術檢核統計（共 13 項：<code>T001</code>–<code>T013</code>，與學生實測分開計數）</strong>：</li>
+<li><strong>靜態符合</strong>：13 項（逐行比對 <code>index.html</code>、<code>css/main.css</code>、<code>js/*.js</code>、<code>firestore.rules</code>、<code>functions/index.js</code>、<code>functions/package.json</code> 及 <code>.gitignore</code>，並執行 <code>node --check</code> 語法檢核全數通過）</li>
+<li><strong>靜態不符</strong>：0 項</li>
+<li><strong>受阻／未測試／不適用</strong>：0 項（<code>T006</code>、<code>T007</code>、<code>T008</code> 所對應之雲端 AI 線上實測結果依附於 <code>S004</code> 與 <code>S013</code> 複測，靜態檢核不等同線上通過）</li>
+</ul>
+<h2>規格與基礎標準覆蓋</h2>
+<table><thead><tr>
+<th>規格條目／A1–E4</th>
+<th>學生案例</th>
+<th>技術案例</th>
+<th>判定與依據</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>A1–A3</strong>（規格對齊與四大模組完整、確定性計算）</td>
+<td>S001–S018</td>
+<td>T001, T007, T009</td>
+<td><strong>未完全驗收（AI 項目待複測）</strong>；四大模組、<code>NAV_MODULES</code> 與 <code>js/engine.js</code> 確定性計算皆靜態符合且手動功能通過，惟 <code>S004</code>、<code>S013</code> 線上 AI 呼叫修復後待複測。</td>
+</tr>
+<tr>
+<td><strong>B1–B4</strong>（互動按鈕、表單、專注閱讀與手機 RWD）</td>
+<td>S003–S010, S012, S013, S016–S018</td>
+<td>T003, T008, T010, T011, T012</td>
+<td><strong>未完全驗收（AI 按鈕待複測）</strong>；<code>try...finally</code> 復原機制、深夜對比、專注模式（700px / Esc）及 <code>&lt; 768px</code> 手機抽屜已通過，<code>S004</code>、<code>S013</code> 待複測。</td>
+</tr>
+<tr>
+<td><strong>C1–C6</strong>（CRUD、F5 留存、Firestore 隔離與金鑰保護）</td>
+<td>S002, S003, S005, S007, S008, S010, S013–S015, S018</td>
+<td>T002, T003, T004, T005, T006, T008</td>
+<td><strong>已通過非 AI 驗證</strong>；修正 <code>firestore.rules</code> 與 <code>ensureFirestoreSafeData()</code> 後，<code>S005</code>、<code>S015</code> 驗證重整資料完整留存，全前端零 Gemini API Key。</td>
+</tr>
+<tr>
+<td><strong>D1–D3</strong>（空白防呆、邊界值、失敗紅字提醒與不誤報成功）</td>
+<td>S002, S006, S007, S011</td>
+<td>T003, T006, T007, T008, T009, T010</td>
+<td><strong>靜態符合／待複測 503 線上展現</strong>；數學與日期邊界值已驗證，<code>#aiModalErrorBanner</code> 與 <code>#gmAiErrorBanner</code> 常駐紅字提示待 <code>S004</code>、<code>S013</code> 驗證。</td>
+</tr>
+<tr>
+<td><strong>E1–E4</strong>（線上展示網址、核心流程暢通、Git 備份安全）</td>
+<td>S001, S003–S005, S010, S012, S013, S015</td>
+<td>T001, T011, T013</td>
+<td><strong>未達展示就緒（<code>NOT_READY</code>）</strong>；GitHub Pages 相對路徑與遠端備份已就緒，待 <code>S004</code>、<code>S013</code> 線上複測通過即可轉為就緒。</td>
+</tr>
+</tbody></table>
+<h2>問題、修正與重測</h2>
+<table><thead><tr>
+<th>案例</th>
+<th>初次結果</th>
+<th>執行者及證據</th>
+<th>修正</th>
+<th>重測結果及證據</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>S005 / S015 / T004 / T005</strong></td>
+<td><strong>失敗</strong>：新增任務或批次入庫出現「Firestore 權限不足」，F5 重整後資料消失</td>
+<td>學生線上實測回報；AI 核對舊版 <code>firestore.rules</code> 與 <code>js/service.js</code> 寫入欄位</td>
+<td>覆寫 <code>firestore.rules</code> 明確開放 <code>users/{uid}</code> 與 <code>/{document=**}</code>（<code>request.auth.uid == uid</code>）並部署；於 <code>js/service.js</code> 新增 <code>resolveAuthenticatedUid()</code>、<code>executeWriteWithTokenRetry()</code> 及 <code>ensureFirestoreSafeData()</code> 防 <code>undefined</code></td>
+<td><strong>通過</strong>（<code>S005</code>、<code>S015</code> 複測重整後任務、配分、筆記與目標資料完整保留；與 <code>S004</code> 端到端串接待 <code>S004</code> 複測再確認）</td>
+</tr>
+<tr>
+<td><strong>S013 / T007</strong></td>
+<td><strong>失敗</strong>：呼叫「AI 拆解里程碑」跳出「找不到可用的 Gemini 模型（已嘗試：gemini-2.5-flash-lite, gemini-2.5-flash, gemini-2.0-flash）」</td>
+<td>學生線上實測截圖與 Console 回報；<code>firebase functions:log</code> 顯示 <code>gemini-2.0-flash</code> 與 <code>gemini-3.8-flash-lite</code> 回傳 <code>404</code></td>
+<td>於 <code>functions/index.js</code> 移除過時模型並改以 <code>resolveMultiTierModelChain()</code> 呼叫 <code>ListModels</code> 動態探索並交錯排列 <code>flash-lite</code> / <code>flash</code> / <code>pro</code> 模型；移除不穩相容參數 <code>thinkingConfig</code> 改採標準 <code>generationConfig</code></td>
+<td><strong>修復後待複測</strong>（已完成語法檢查，待部署最新函式與線上複測）</td>
+</tr>
+<tr>
+<td><strong>S004 / S013 / T006 / T007 / T008</strong></td>
+<td><strong>失敗</strong>：<code>focusTermAI</code> 回傳 <code>HTTP 503</code>，等待過久且結束後未自動跳出預覽面板／缺乏明確持續紅字提示</td>
+<td><code>firebase functions:log --only focusTermAI -n 20</code> 實證：<code>gemini-3.8-flash</code> / <code>gemini-3.5-flash</code> 高峰時段回傳 <code>503</code>（experiencing high demand），且部分成功推論耗時達 <code>33,621ms</code>～<code>56,157ms</code>，原 <code>PER_MODEL_TIMEOUT_MS = 25000</code> 偏短造成提前超時中斷</td>
+<td>1. <code>functions/index.js</code> 將 <code>PER_MODEL_TIMEOUT_MS</code> 調升至 <code>45000</code>（總逾時 <code>120s</code> 內），維持 <code>FAST_FAILOVER_DELAY_MS = 180</code> 快速換模型並回傳詳細上游狀態碼。<br>2. <code>js/service.js</code> <code>invokeFocusTermFunction</code> 網路失敗補齊 <code>httpStatus = 503</code>。<br>3. <code>js/app.js</code> 成功 <code>200</code> 關閉彈窗並以 <code>requestAnimationFrame</code> 展開與捲動 <code>#aiConfirmSection</code>；失敗則於 <code>#aiModalErrorBanner</code> 與 <code>#gmAiErrorBanner</code> 常駐顯示紅字提示。</td>
+<td><strong>修復後待複測</strong>（待執行 <code>firebase deploy --only functions</code> 與學生線上複測）</td>
+</tr>
+<tr>
+<td><strong>S001 / S006 / S007 / S010 / S016 / T009 / T011 / T013</strong></td>
+<td><strong>發現多項體驗與邊界瑕疵</strong>：GitHub Pages 子目錄路徑風險、重複選無效 PDF 不觸發提示、非法日期如 <code>02-31</code> 未攔截、深夜模式 <code>&lt;select&gt;</code> 對比度低</td>
+<td>AI 逐行健檢與靜態掃描 <code>index.html</code>、<code>css/main.css</code>、<code>js/engine.js</code>、<code>js/app.js</code></td>
+<td>全站資源改 <code>./</code> 相對路徑；選檔報錯即重置 <code>aiPdfFileInput.value = ''</code>；<code>parseDateToUtcMs()</code> 驗證日曆日與 <code>calculateCourseGradeSimulation()</code> 攔截 <code>0%</code>／超限計算；修正 <code>midnight</code> 主題 <code>.form-select option</code> 對比並全站零綠色化</td>
+<td><strong>通過</strong>（靜態核對與線上基礎介面／計算測試通過）</td>
+</tr>
+</tbody></table>
+<h2>未完成及限制</h2>
+<ol>
+<li><strong>待線上複測之核心項目</strong>：</li>
+</ol>
+<ul>
+<li><strong><code>S004</code>（AI 範例解析與預覽）</strong>：待 <code>focusTermAI</code> 重新部署後，請學生於線上測試網址點擊「✨ AI 智慧投遞箱」→「📄 課綱公告範例」→「✨ 開始 AI 智慧解析」，驗證成功後能順暢關閉彈窗並捲動顯示「確認入庫面板」，且遇偶發 <code>503</code> 時彈窗內確實保留紅字重試提示。</li>
+<li><strong><code>S013</code>（長期目標 AI 拆解里程碑）</strong>：待學生於線上測試「長期目標」新增視窗點擊「✨ AI 拆解里程碑（4~6 步）」，驗證能回傳 4~6 筆可勾選步驟並成功儲存。</li>
+</ul>
+<ol>
+<li><strong>文件與註解落差盤點（已於本輪收斂修復）</strong>：</li>
+</ol>
+<ul>
+<li>核對時發現 <code>functions/index.js</code> 頂部舊註解仍誤寫 <code>Node.js 20</code> 與 <code>等待 2 秒重試</code>（實際為 Node.js 22 與 <code>180ms</code> 快速換模型），已於本次同步更新註解使程式碼與規格文件 100% 一致。</li>
+</ul>
+<ol>
+<li><strong>非阻斷性現況觀察</strong>：</li>
+</ol>
+<ul>
+<li><strong>Firebase 舊函式歷史紀錄</strong>：早期部署階段專案內曾短暫並存舊測試函式 <code>generateDeck (us-central1)</code>（當時保留未刪除，不影響 <code>focusTermAI</code>）；後續已執行函式清理，目前 <code>firebase functions:list</code> 僅存單支 <code>focusTermAI</code>。</li>
+<li><strong>瀏覽器 COOP Console 警告</strong>：使用 Chrome 開啟 Google 登入彈窗時 Console 會記錄 <code>Cross-Origin-Opener-Policy</code> 與 <code>window.closed</code> 檢查警告，屬瀏覽器內建安全行為，不影響 OAuth 登入與資料存取。</li>
+</ul>
+<h2>展示判定</h2>
+<ul>
+<li><strong>判定結果：<code>NOT_READY</code></strong></li>
+<li><strong>判定理由</strong>：雖非 AI 相關之 16 項學生操作測試（含 Google 登入、Firestore 權限隔離、F5 資料持久化、確定性成績反推引擎、專注閱讀模式、三套零綠色主題及手機版抽屜）與 13 項 AI 靜態技術檢核皆已符合或通過，但系統兩項核心 AI 互動流程 <strong><code>S004</code>（AI 範例解析與預覽）</strong> 與 <strong><code>S013</code>（長期目標 AI 拆解里程碑）</strong> 因初測遭遇 <code>503</code>／模型清單錯誤而剛完成後端與前端修復，目前為 <strong><code>修復後待複測</code></strong> 狀態；依 <code>app-basic-testing-mentor</code> 規範，在核心流程尚未完成線上複測並取得通過證據前，不得判定為 <code>READY</code>。</li>
+<li><strong>線上展示網址與備份狀態</strong>：</li>
+<li>線上網址：<code>https://chentinyou918.github.io/unique-students-assisstant/</code></li>
+<li>Git 版控備份：<code>https://github.com/chentinyou918/unique-students-assisstant.git</code>（<code>main</code> 分支）</li>
+<li>學生確認：待完成 <code>S004</code> 與 <code>S013</code> 線上複測後確認。</li>
+<li><em>展示驗收不等於安全認證。</em></li>
+</ul>
+</body>
+</html>

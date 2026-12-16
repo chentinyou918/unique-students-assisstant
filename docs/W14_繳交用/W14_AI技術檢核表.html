@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>W14_AI技術檢核表</title>
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 12mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      color: #1F1F1E;
+      background: #FFFFFF;
+      font-size: 11px;
+      line-height: 1.55;
+      margin: 0;
+      padding: 18px 22px;
+    }
+    h1 {
+      font-size: 18px;
+      margin: 0 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #2E4A7D;
+      color: #1F1F1E;
+    }
+    h2 {
+      font-size: 14px;
+      margin: 16px 0 8px;
+      color: #2E4A7D;
+      page-break-after: avoid;
+    }
+    h3 { font-size: 12px; margin: 12px 0 6px; }
+    p, li { margin: 4px 0; }
+    ul, ol { padding-left: 20px; margin: 6px 0; }
+    hr { border: none; border-top: 1px solid #E6E2D8; margin: 12px 0; }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      background: #F4F2ED;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 10px;
+      word-break: break-all;
+    }
+    a { color: #2E4A7D; text-decoration: none; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px;
+      table-layout: fixed;
+    }
+    th, td {
+      border: 1px solid #D1CCC0;
+      padding: 5px 6px;
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    th {
+      background: #F3F1EC;
+      font-weight: 600;
+      color: #1F1F1E;
+    }
+    tr { page-break-inside: avoid; }
+    .status-ok { background: #EEF2FF; color: #3B5BDB; font-weight: 600; }
+    .status-warn { background: #FFFBEB; color: #D97706; font-weight: 600; }
+    .status-fail { background: #FEF2F2; color: #DC2626; font-weight: 600; }
+    @media print {
+      body { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+<h1>W14 AI 技術檢核表：FocusTerm</h1>
+<ul>
+<li><strong>專案名稱</strong>：FocusTerm — 大學生專注學期與知識工作台</li>
+<li><strong>檢核基準</strong>：根目錄 <code>SPEC.md</code>、<code>docs/W13_最終系統規格書.md</code>、<code>app-basic-testing-mentor</code> v1.4.0 內部 20 項基礎標準（<code>A1</code>–<code>E4</code>）及本機真實程式碼逐行核對。</li>
+<li><strong>檢核狀態說明（依 <code>app-basic-testing-mentor</code> v1.4.0 規範）</strong>：</li>
+<li>AI 針對本機真實原始碼、設定檔與安全規則進行唯讀審閱與語法檢查，判定結果記為 <strong><code>靜態符合</code></strong> 或 <strong><code>靜態不符</code></strong>（靜態符合不等同於瀏覽器線上端到端通過；涉及雲端 AI 線上回應之 <code>S004</code>、<code>S013</code> 目前處於「修復後待複測」狀態）。</li>
+</ul>
+<hr>
+<h2>AI 技術檢核清單（固定 9 欄）</h2>
+<table><thead><tr>
+<th>編號</th>
+<th>規格與基礎標準</th>
+<th>學生案例</th>
+<th>技術檢核項目</th>
+<th>檢核方式</th>
+<th>檢核結果</th>
+<th>證據</th>
+<th>待辦</th>
+<th>重測紀錄</th>
+</tr></thead><tbody>
+<tr>
+<td>T001</td>
+<td>SPEC §1–§4 / W13 FR-01~FR-09 / A1, A2, A3</td>
+<td>S001–S018</td>
+<td>必要功能與四大模組完整性盤點</td>
+<td>逐行核對 <code>index.html</code>、<code>js/app.js</code>、<code>js/ui.js</code>、<code>js/engine.js</code>、<code>js/service.js</code></td>
+<td class="status-ok">靜態符合</td>
+<td><code>js/app.js</code> 宣告 <code>NAV_MODULES</code>（<code>tasks</code>、<code>grades</code>、<code>notes</code>、<code>goals</code>）；<code>js/ui.js</code> 實作 <code>renderTasksModule</code>、<code>renderGradesModule</code>、<code>renderNotesModule</code>、<code>renderGoalsModule</code>、<code>renderTopAlertBar</code>、<code>renderAiConfirmPanel</code>，四大模組與確定性引擎均已實作。</td>
+<td>待學生完成 <code>S004</code>、<code>S013</code> 線上複測</td>
+<td>無</td>
+</tr>
+<tr>
+<td>T002</td>
+<td>SPEC §1 / W13 §1.2, §6 / C6</td>
+<td>S003, S004</td>
+<td>前端零 Gemini API Key 暴露資安檢核</td>
+<td>掃描 <code>index.html</code>、<code>css/main.css</code>、<code>js/*.js</code> 及 <code>.gitignore</code></td>
+<td class="status-ok">靜態符合</td>
+<td><code>js/service.js</code> 僅含公開 Firebase Web Config（<code>FIREBASE_CONFIG</code>，<code>projectId: "pdff-5b936"</code>）與 <code>FUNCTION_URL</code>；全前端零 Gemini API Key；<code>.gitignore</code> 已排除 <code>functions/node_modules/</code>、<code>functions/.env</code>、<code>functions/.env.<em></code>、<code>key.txt</code>、<code></em>.key</code>。</td>
+<td>無</td>
+<td>無</td>
+</tr>
+<tr>
+<td>T003</td>
+<td>W13 FR-01 / B1, C6, D3</td>
+<td>S002, S003, S018</td>
+<td>Google 登入驗證、未登入攔截與登出記憶體清理</td>
+<td>檢閱 <code>js/service.js</code> Auth 函式與 <code>js/app.js</code> <code>!user</code> 狀態重置</td>
+<td class="status-ok">靜態符合</td>
+<td><code>js/service.js</code> 實作 <code>onAuthChange</code>、<code>loginWithGoogle</code>、<code>logout</code>、<code>translateAuthError</code>；<code>js/app.js</code> 以 <code>ensureLoggedInOrWarn()</code> 攔截未登入寫入，並於登出清空四大集合、<code>pendingIngestDraft</code>、<code>targetScoresMap</code>、<code>isFocusMode</code> 與開啟彈窗。</td>
+<td>觀察到 Chrome Google 登入彈窗之 COOP 警告（屬非阻斷性瀏覽器行為）</td>
+<td>無</td>
+</tr>
+<tr>
+<td>T004</td>
+<td>SPEC §1, §3 / W13 §5.2 / C6</td>
+<td>S002, S015</td>
+<td>Firestore 安全性規則本人讀寫隔離</td>
+<td>核對 <code>firestore.rules</code> 並確認已部署至 <code>pdff-5b936</code></td>
+<td class="status-ok">靜態符合</td>
+<td><code>firestore.rules</code> 第 3–9 行規定 <code>match /users/{uid}</code> 與 <code>match /{document=**}</code> 僅於 <code>request.auth != null &amp;&amp; request.auth.uid == uid</code> 時允許 <code>read, write</code>，確保跨帳號與未登入存取皆遭拒絕。</td>
+<td>無（規則已部署至 <code>pdff-5b936</code>）</td>
+<td>初測遇權限不足，已覆寫規則支援子集合並部署成功</td>
+</tr>
+<tr>
+<td>T005</td>
+<td>SPEC §3 / W13 §5.1 / C1–C5</td>
+<td>S005, S007, S008, S010, S013, S015</td>
+<td>Firestore 四大集合路徑一致性與防 <code>undefined</code> 正規化</td>
+<td>逐行核對 <code>js/service.js</code> 所有 CRUD 與 <code>writeBatch</code></td>
+<td class="status-ok">靜態符合</td>
+<td><code>js/service.js</code> 使用 <code>resolveAuthenticatedUid()</code> 強制驗證並採用 <code>auth.currentUser.uid</code>、<code>executeWriteWithTokenRetry()</code> 遇權限異常重刷 Token；<code>commitConfirmedIngestBatch()</code> 與所有 CRUD 皆寫入 `users/{uid}/(courses\</td>
+<td>tasks\</td>
+<td>notes\</td>
+</tr>
+<tr>
+<td>T006</td>
+<td>SPEC §1, §4 / W13 §6 / C6, D3</td>
+<td>S004, S013</td>
+<td>Node.js 22 Cloud Function 規格、CORS 與 ID Token 驗證</td>
+<td>檢閱 <code>functions/package.json</code>、<code>functions/index.js</code> 與 <code>firebase functions:list</code></td>
+<td class="status-ok">靜態符合</td>
+<td><code>functions/package.json</code> 設定 <code>engines.node: "22"</code>；<code>functions/index.js</code> 匯出單支 <code>focusTermAI</code>（<code>region: 'us-central1'</code>、<code>cors: true</code>、<code>timeoutSeconds: 120</code>、<code>memory: '512MiB'</code>、<code>secrets: [geminiApiKeySecret]</code>），驗證 <code>Authorization: Bearer</code> ID Token，無效回 <code>401</code>，支援 <code>ingest</code> 與 <code>breakdown_goal</code>。</td>
+<td>待重新部署最新 <code>functions/index.js</code>（45s 逾時與註解同步）並完成 <code>S004</code>/<code>S013</code> 線上複測</td>
+<td>已從 Node 20 升級至 Node 22 並刪除舊殘留 <code>generateDeck</code> 函式</td>
+</tr>
+<tr>
+<td>T007</td>
+<td>SPEC §4 / W13 §6 / A2, D2, D3</td>
+<td>S004, S013</td>
+<td>Gemini 跨等級模型備援、<code>ListModels</code> 動態探索與錯誤回報</td>
+<td>檢閱 <code>functions/index.js</code>、<code>js/service.js</code>、<code>js/app.js</code> 與 Cloud Function 日誌</td>
+<td class="status-ok">靜態符合</td>
+<td><code>functions/index.js</code> 使用 <code>STATIC_FALLBACK_MODELS</code> 搭配 <code>resolveMultiTierModelChain()</code>（呼叫 <code>ListModels</code> 交錯排列 <code>flash-lite</code>/<code>flash</code>/<code>pro</code>），<code>callGeminiWithFallback()</code> 遇 <code>503</code>/<code>429</code> 以 <code>FAST_FAILOVER_DELAY_MS = 180</code> 切換、<code>404</code> 清快取即跳過，<code>PER_MODEL_TIMEOUT_MS = 45000</code>，<code>invokeSingleGeminiCall()</code> 使用標準 <code>generationConfig</code>（<code>DEFAULT_MAX_OUTPUT_TOKENS = 2048</code>、<code>DEFAULT_TEMPERATURE = 0.3</code>，移除 <code>thinkingConfig</code>）；<code>js/service.js</code> <code>invokeFocusTermFunction</code> 網路失敗附加 <code>httpStatus = 503</code>；<code>js/app.js</code> 於 <code>#aiModalErrorBanner</code> / <code>#gmAiErrorBanner</code> 顯示常駐紅字錯誤。</td>
+<td>待部署並由學生複測 <code>S004</code>、<code>S013</code> 線上結果</td>
+<td>初測遭遇找不到 <code>gemini-2.0-flash</code> 等模型與高峰 503（日誌顯示部分成功耗時 33.6s–56.2s），已調升單模型逾時至 <code>45000ms</code> 並確保強制開啟與捲動預覽區</td>
+</tr>
+<tr>
+<td>T008</td>
+<td>SPEC §2, §4 / W13 FR-03, FR-04 / B2, C1, D2</td>
+<td>S004, S005, S006</td>
+<td>AI 人工確認入庫閘門與 PDF 6MB／重選防呆</td>
+<td>檢閱 <code>js/service.js</code>、<code>js/app.js</code> 與 <code>js/ui.js</code></td>
+<td class="status-ok">靜態符合</td>
+<td><code>js/service.js</code> <code>validatePdfFile()</code> 限制副檔名／MIME 為 PDF 且上限 <code>MAX_PDF_SIZE_BYTES = 6MB</code>；<code>js/app.js</code> 選檔失敗即清空 <code>aiPdfFileInput.value = ''</code>，<code>executeAiIngest()</code> 將 AI 回傳清洗為 <code>state.pendingIngestDraft</code> 而不直接寫庫，並以 <code>requestAnimationFrame</code> 展開及捲動 <code>#aiConfirmSection</code>；<code>js/ui.js</code> <code>renderAiConfirmPanel()</code> 在三陣列全空時仍可安全顯示提示不白屏。</td>
+<td>待與 <code>S004</code> 一併線上複測</td>
+<td>已強化成功 <code>200</code> 關閉彈窗與自動捲動預覽區邏輯</td>
+</tr>
+<tr>
+<td>T009</td>
+<td>SPEC §4 / W13 FR-02, FR-05, FR-06, FR-08 / A1, D1, D2</td>
+<td>S007, S009, S010, S011, S014</td>
+<td>確定性計算引擎與極端邊界值防呆（零 AI 算數）</td>
+<td>逐行核對 <code>js/engine.js</code> 數學與日期函式</td>
+<td class="status-ok">靜態符合</td>
+<td><code>js/engine.js</code> 實作 <code>getTodayDateStr</code>、<code>parseDateToUtcMs</code>（阻擋無效日期如 <code>02-31</code>）、<code>calcDaysBetween</code>、<code>evaluateTaskUrgency</code>、<code>evaluateGoalStatus</code>（空里程碑回傳 <code>0%</code>、<code>lastActionAt</code> 缺漏不出現 <code>NaN</code>）、<code>resolveTopSmartAlert</code>、<code>calculateCourseGradeSimulation</code>（配分 <code>0%</code>、剩餘權重 <code>0%</code>、負分或超限分數皆安全不出現 <code>NaN</code>/<code>Infinity</code>）。</td>
+<td>無</td>
+<td>無</td>
+</tr>
+<tr>
+<td>T010</td>
+<td>W13 FR-09 / B1, D3</td>
+<td>S003, S004, S005, S008, S010, S013</td>
+<td>全站非同步按鈕防連點與 <code>try...finally</code> 狀態復原</td>
+<td>檢閱 <code>js/app.js</code> 所有非同步點擊處理器</td>
+<td class="status-ok">靜態符合</td>
+<td><code>js/app.js</code> 中 <code>executeAiIngest</code>（含 <code>startStagedProgress</code> 與 <code>finally</code> 呼叫 <code>stopStages()</code> 並恢復 <code>triggerBtn.disabled = false</code>）、<code>#gmAiBreakdownBtn</code>（<code>finally</code> 呼叫 <code>stopGoalStages()</code> 並恢復 <code>aiBtn.disabled = false</code>）、批次入庫、手動儲存與刪除皆使用 <code>try...finally</code> 解除停用狀態。</td>
+<td>無</td>
+<td>無</td>
+</tr>
+<tr>
+<td>T011</td>
+<td>SPEC §2 / W13 FR-07, §4.1~§4.3 / B1, B3, E1</td>
+<td>S012, S016</td>
+<td>三套主題防閃爍、全站零綠色、XSS 跳脫與 700px 專注閱讀器</td>
+<td>檢閱 <code>index.html</code>、<code>css/main.css</code> 與 <code>js/ui.js</code></td>
+<td class="status-ok">靜態符合</td>
+<td><code>index.html</code> <code>&lt;head&gt;</code> 內嵌同步腳本預讀 <code>localStorage.getItem('focusterm_theme')</code>；<code>css/main.css</code> 定義 <code>paper</code> / <code>swiss</code> / <code>midnight</code> 三套變數與語意色（珊瑚紅 <code>#DC2626</code>、琥珀橘 <code>#D97706</code>、靛藍 <code>#3B5BDB</code>），全站零綠色，<code>.reader-wrapper</code> 最大寬度 <code>700px</code>、<code>.reader-body</code> 行高 <code>1.75</code>；<code>js/ui.js</code> 使用 <code>escapeHtml()</code> 跳脫動態字串並以 <code>formatReadableNoteContent()</code> 排版。</td>
+<td>無</td>
+<td>已修正深夜模式表單下拉選單文字對比度</td>
+</tr>
+<tr>
+<td>T012</td>
+<td>SPEC §2 / W13 §4.4 / B3, B4</td>
+<td>S017</td>
+<td>桌機側欄收合記憶與 <code>&lt; 768px</code> 手機抽屜 RWD</td>
+<td>檢閱 <code>index.html</code>、<code>css/main.css</code> 與 <code>js/app.js</code></td>
+<td class="status-ok">靜態符合</td>
+<td><code>index.html</code> 設有 <code>#desktopSidebarExpandBtn</code>、<code>#sidebarBackdrop</code>、<code>#appSidebar</code>；<code>css/main.css</code> 於 <code>&lt; 768px</code> 切換手機頂部欄與左側滑出抽屜並於 <code>860px</code> 單欄化成績試算；<code>js/app.js</code> 記憶收合狀態並於專注模式自動關閉手機抽屜與隱藏側欄。</td>
+<td>無</td>
+<td>無</td>
+</tr>
+<tr>
+<td>T013</td>
+<td>SPEC §1 / W13 §1.2, §6 / E2, E3, E4</td>
+<td>S001</td>
+<td>GitHub Pages 相對路徑部署與 Git 版控安全備份</td>
+<td>檢閱 <code>index.html</code>、<code>js/*.js</code> 引用路徑、<code>.gitignore</code> 與遠端倉庫</td>
+<td class="status-ok">靜態符合</td>
+<td>全站均使用 <code>./</code> 相對路徑（<code>./css/main.css</code>、<code>./js/app.js</code>、<code>./service.js</code>、<code>./engine.js</code>、<code>./ui.js</code>）；<code>.gitignore</code> 排除敏感與依賴目錄；程式碼與 <code>README.md</code> 同步於 <code>https://github.com/chentinyou918/unique-students-assisstant.git</code>。</td>
+<td>完成本次修正後需執行 <code>git push</code> 更新遠端</td>
+<td>無</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>非阻斷性觀察事項</h2>
+<ol>
+<li><strong>Firebase Cloud Functions 舊測試函式歷史說明</strong>：專案初期部署測試階段，Firebase 專案內曾同時保留舊專案殘留函式 <code>generateDeck (us-central1)</code>（當時選擇保留而不刪除，不影響 <code>focusTermAI</code> 運作）；後續進行函式清理後，目前 <code>firebase functions:list</code> 僅存單支 <code>focusTermAI (v2, https, us-central1, 512MiB, nodejs22)</code>。</li>
+<li><strong>Google 登入彈窗瀏覽器 COOP Console 警告</strong>：於瀏覽器點擊 Google 登入開啟 OAuth 彈窗時，Chrome Console 可能輸出 <code>Cross-Origin-Opener-Policy policy would block the window.closed call</code> 警告訊息；此為 Chrome 跨來源隔離機制與 Firebase <code>signInWithPopup</code> 互動時的正常現象，不阻斷使用者完成登入授權與取得 ID Token。</li>
+</ol>
+<hr>
+<h2>內部 20 項基礎標準（<code>A1</code>–<code>E4</code>）覆蓋追溯索引</h2>
+<table><thead><tr>
+<th>基礎標準區間</th>
+<th>覆蓋之學生操作案例</th>
+<th>覆蓋之 AI 技術檢核編號</th>
+<th>目前靜態檢閱與實測狀態</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>A1 – A3</strong>（規格對齊與功能完整）</td>
+<td>S001–S018</td>
+<td>T001, T007, T009</td>
+<td>靜態符合；核心 AI 操作 <code>S004</code>、<code>S013</code> 為「修復後待複測」</td>
+</tr>
+<tr>
+<td><strong>B1 – B4</strong>（按鈕、表單、切頁、手機版）</td>
+<td>S003–S010, S012, S013, S016–S018</td>
+<td>T003, T008, T010, T011, T012</td>
+<td>靜態符合；非 AI 操作已通過，<code>S004</code>、<code>S013</code> 待複測</td>
+</tr>
+<tr>
+<td><strong>C1 – C6</strong>（新增、查詢、修改、刪除、重整留存、權限）</td>
+<td>S002, S003, S005, S007, S008, S010, S013–S015, S018</td>
+<td>T002, T003, T004, T005, T006, T008</td>
+<td>靜態符合；Firestore 規則與持久化已於 <code>S005</code>/<code>S015</code> 實測通過</td>
+</tr>
+<tr>
+<td><strong>D1 – D3</strong>（空白提示、錯誤處理、失敗不誤報成功）</td>
+<td>S002, S006, S007, S011</td>
+<td>T003, T006, T007, T008, T009, T010</td>
+<td>靜態符合；極端值與紅字錯誤橫幅已就緒，AI 503 處理待複測</td>
+</tr>
+<tr>
+<td><strong>E1 – E4</strong>（自主完成、展示網址、核心流程、穩定備份）</td>
+<td>S001, S003–S005, S010, S012, S013, S015</td>
+<td>T001, T011, T013</td>
+<td>靜態符合；<code>S004</code>、<code>S013</code> 完成複測前整體暫判 <code>NOT_READY</code></td>
+</tr>
+</tbody></table>
+</body>
+</html>
