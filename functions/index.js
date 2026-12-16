@@ -32,12 +32,20 @@ if (getApps().length === 0) {
 // 綁定 Secret Manager 之 GEMINI_API_KEY（Cloud Run 執行期自動注入環境變數 process.env.GEMINI_API_KEY）
 const geminiApiKeySecret = defineSecret('GEMINI_API_KEY');
 
-// 優先採用真實可用之高速輕量模型，移除會觸發 404 的無效模型名稱以避免重試延遲
-const PRIMARY_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
-const MODEL_FALLBACK_CHAIN = [...PRIMARY_MODELS];
+// 靜態跨等級備援種子清單（當 ListModels 暫時無法連線時使用，涵蓋 flash-lite / flash / pro 不同負載池）
+const STATIC_FALLBACK_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-3.8-pro',
+  'gemini-3.5-flash',
+  'gemini-3.5-pro'
+];
 
-const RETRY_DELAY_MS = 800;
+// 跨模型快速切換間隔（< 300ms，不在同一擁擠模型上傻等重試）
+const FAST_FAILOVER_DELAY_MS = 180;
+const PER_MODEL_TIMEOUT_MS = 25000;
 const DEFAULT_MAX_OUTPUT_TOKENS = 2048;
+const DEFAULT_TEMPERATURE = 0.3;
 const MAX_PDF_BYTES = 6 * 1024 * 1024; // 6 MB PDF 上限
 const MAX_RAW_BODY_BYTES = 15 * 1024 * 1024; // JSON + Base64 緩衝上限 15 MB
 const MAX_TEXT_CHARS = 24000;
@@ -189,63 +197,72 @@ exports.focusTermAI = onRequest(
       });
     }
 
-    // 1. 驗證 Firebase Auth ID Token
-    const authHeader = String(req.headers.authorization || '');
-    const tokenMatch = authHeader.match(/^Bearer\s+(.+)$/i);
-    if (!tokenMatch || !tokenMatch[1]) {
-      return res.status(401).json({
-        error: '尚未登入或缺少 Authorization Bearer 憑證（401），請先使用 Google 帳號登入。'
-      });
-    }
-
-    let decodedToken;
     try {
-      decodedToken = await getAuth().verifyIdToken(tokenMatch[1].trim());
-    } catch (authErr) {
-      logger.warn('Firebase ID Token verification failed', { message: authErr.message });
-      return res.status(401).json({
-        error: '登入憑證無效或已過期（401），請重新登入 Google 帳號後再試。'
-      });
-    }
+      // 1. 驗證 Firebase Auth ID Token
+      const authHeader = String(req.headers.authorization || '');
+      const tokenMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+      if (!tokenMatch || !tokenMatch[1]) {
+        return res.status(401).json({
+          error: '尚未登入或缺少 Authorization Bearer 憑證（401），請先使用 Google 帳號登入。'
+        });
+      }
 
-    // 2. 從環境變數讀取 GEMINI_API_KEY
-    const apiKey = resolveGeminiApiKey();
-    if (!apiKey) {
-      logger.error('Missing GEMINI_API_KEY in environment variables');
+      let decodedToken;
+      try {
+        decodedToken = await getAuth().verifyIdToken(tokenMatch[1].trim());
+      } catch (authErr) {
+        logger.warn('Firebase ID Token verification failed', { message: authErr.message });
+        return res.status(401).json({
+          error: '登入憑證無效或已過期（401），請重新登入 Google 帳號後再試。'
+        });
+      }
+
+      // 2. 從環境變數讀取 GEMINI_API_KEY
+      const apiKey = resolveGeminiApiKey();
+      if (!apiKey) {
+        logger.error('Missing GEMINI_API_KEY in environment variables');
+        return res.status(500).json({
+          error: '後端尚未設定有效的環境變數 GEMINI_API_KEY，請於 functions/.env 或 Cloud Functions 環境變數設定後重新部署。'
+        });
+      }
+
+      // 3. 解析大型 JSON Body（支援 6MB PDF Base64）
+      let body;
+      try {
+        body = await extractJsonBody(req);
+      } catch (parseErr) {
+        return res.status(400).json({
+          error: parseErr.message || '無法解析請求 JSON 內容，請確認檔案大小不超過 6MB。'
+        });
+      }
+
+      if (!body || typeof body !== 'object') {
+        return res.status(400).json({
+          error: '請求內容格式不正確，請傳送有效的 JSON 物件。'
+        });
+      }
+
+      const mode = String(body.mode || '').trim();
+
+      if (mode === 'ingest') {
+        return await handleIngestMode({ body, apiKey, uid: decodedToken.uid, res });
+      }
+
+      if (mode === 'breakdown_goal') {
+        return await handleBreakdownGoalMode({ body, apiKey, uid: decodedToken.uid, res });
+      }
+
+      return res.status(400).json({
+        error: `不支援的 mode 參數：「${mode || '未提供'}」，僅支援 "ingest" 或 "breakdown_goal"。`
+      });
+    } catch (unhandledErr) {
+      logger.error('Unhandled error in focusTermAI', {
+        message: unhandledErr?.message || String(unhandledErr)
+      });
       return res.status(500).json({
-        error: '後端尚未設定有效的環境變數 GEMINI_API_KEY，請於 functions/.env 或 Cloud Functions 環境變數設定後重新部署。'
+        error: `雲端 AI 函式發生未預期例外：${unhandledErr?.message || '請稍後再試'}`
       });
     }
-
-    // 3. 解析大型 JSON Body（支援 6MB PDF Base64）
-    let body;
-    try {
-      body = await extractJsonBody(req);
-    } catch (parseErr) {
-      return res.status(400).json({
-        error: parseErr.message || '無法解析請求 JSON 內容，請確認檔案大小不超過 6MB。'
-      });
-    }
-
-    if (!body || typeof body !== 'object') {
-      return res.status(400).json({
-        error: '請求內容格式不正確，請傳送有效的 JSON 物件。'
-      });
-    }
-
-    const mode = String(body.mode || '').trim();
-
-    if (mode === 'ingest') {
-      return handleIngestMode({ body, apiKey, uid: decodedToken.uid, res });
-    }
-
-    if (mode === 'breakdown_goal') {
-      return handleBreakdownGoalMode({ body, apiKey, uid: decodedToken.uid, res });
-    }
-
-    return res.status(400).json({
-      error: `不支援的 mode 參數：「${mode || '未提供'}」，僅支援 "ingest" 或 "breakdown_goal"。`
-    });
   }
 );
 
@@ -341,13 +358,17 @@ async function handleIngestMode({ body, apiKey, uid, res }) {
     systemInstruction,
     userParts,
     responseSchema: INGEST_RESPONSE_SCHEMA,
-    temperature: 0.2,
+    temperature: DEFAULT_TEMPERATURE,
     maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
     validateParsed: (parsed) => parsed && typeof parsed === 'object'
   });
 
   if (!aiResult.ok) {
-    return res.status(aiResult.httpStatus).json({ error: aiResult.errorMessage });
+    return res.status(aiResult.httpStatus).json({
+      error: aiResult.errorMessage,
+      attemptedModels: aiResult.attemptedModels || [],
+      upstreamStatus: aiResult.upstreamStatus || aiResult.httpStatus
+    });
   }
 
   const elapsedMs = Date.now() - startedAt;
@@ -402,14 +423,18 @@ async function handleBreakdownGoalMode({ body, apiKey, uid, res }) {
     systemInstruction,
     userParts: [{ text: promptText }],
     responseSchema: BREAKDOWN_GOAL_SCHEMA,
-    temperature: 0.3,
-    maxOutputTokens: 1024,
+    temperature: DEFAULT_TEMPERATURE,
+    maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
     validateParsed: (parsed) =>
       parsed && Array.isArray(parsed.milestones) && parsed.milestones.length > 0
   });
 
   if (!aiResult.ok) {
-    return res.status(aiResult.httpStatus).json({ error: aiResult.errorMessage });
+    return res.status(aiResult.httpStatus).json({
+      error: aiResult.errorMessage,
+      attemptedModels: aiResult.attemptedModels || [],
+      upstreamStatus: aiResult.upstreamStatus || aiResult.httpStatus
+    });
   }
 
   const elapsedMs = Date.now() - startedAt;
@@ -430,8 +455,139 @@ async function handleBreakdownGoalMode({ body, apiKey, uid, res }) {
 }
 
 /* ==========================================================================
-   Gemini REST API 呼叫：多模型備援與過載 2 秒重試機制
+   Gemini REST API 呼叫：ListModels 動態跨等級模型探索（flash-lite -> flash -> pro）
+   與 < 300ms 極速切換（不在同一 503/429/404 模型傻等重試）
    ========================================================================== */
+
+let cachedMultiTierChain = null;
+let cachedChainAtMs = 0;
+const MODEL_LIST_CACHE_TTL_MS = 15 * 60 * 1000;
+
+/**
+ * 透過 ListModels 動態取得目前 API Key 真實可用之多等級模型清單（交錯排列 flash-lite / flash / pro）
+ * 確保單一模型池（如 flash）遇 503 高負載時，能立即在 300ms 內切換至不同等級服務池（flash-lite 或 pro）
+ */
+async function resolveMultiTierModelChain(apiKey) {
+  const now = Date.now();
+  if (
+    Array.isArray(cachedMultiTierChain) &&
+    cachedMultiTierChain.length > 0 &&
+    now - cachedChainAtMs < MODEL_LIST_CACHE_TTL_MS
+  ) {
+    return cachedMultiTierChain;
+  }
+
+  const listUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(
+    apiKey
+  )}&pageSize=100`;
+
+  try {
+    const res = await fetch(listUrl, {
+      method: 'GET',
+      signal: AbortSignal.timeout(5000)
+    });
+    const data = await res.json().catch(() => null);
+
+    if (!res.ok || !Array.isArray(data?.models)) {
+      logger.warn('ListModels failed, falling back to static multi-tier models', {
+        status: res.status,
+        reason: sanitizeUpstreamMessage(data?.error?.message || `HTTP ${res.status}`, apiKey)
+      });
+      return STATIC_FALLBACK_MODELS;
+    }
+
+    const usableIds = data.models
+      .filter((m) => {
+        const methods = Array.isArray(m?.supportedGenerationMethods)
+          ? m.supportedGenerationMethods
+          : [];
+        if (!methods.includes('generateContent')) return false;
+        const id = String(m?.name || '').replace(/^models\//, '');
+        if (!/^gemini-/i.test(id)) return false;
+        // 排除不接受通用 JSON Schema 輸出之專用端點
+        if (
+          /tts|image|imagen|audio|speech|embedding|aqa|live|veo|robotics|computer-use|deep-research|thinking/i.test(
+            id
+          )
+        ) {
+          return false;
+        }
+        return /flash|pro/i.test(id);
+      })
+      .map((m) => String(m.name).replace(/^models\//, ''));
+
+    if (usableIds.length === 0) {
+      return STATIC_FALLBACK_MODELS;
+    }
+
+    const rankByVersionAndStability = (id) => {
+      let score = 0;
+      const verMatch = id.match(/gemini-(\d+(?:\.\d+)?)/i);
+      if (verMatch) {
+        score += parseFloat(verMatch[1]) * 100;
+      } else if (/latest/i.test(id)) {
+        score += 320;
+      }
+      if (!/preview|exp|experimental/i.test(id)) score += 30;
+      else if (/preview/i.test(id)) score += 10;
+      // 偏好無固定小版號的通用主別名（如 gemini-3.8-flash 優於 gemini-3.8-flash-001）
+      if (!/-\d{3}$/.test(id)) score += 5;
+      return score;
+    };
+
+    const flashLiteTier = usableIds
+      .filter((id) => /flash-lite/i.test(id))
+      .sort((a, b) => rankByVersionAndStability(b) - rankByVersionAndStability(a));
+
+    const flashTier = usableIds
+      .filter((id) => /flash/i.test(id) && !/flash-lite/i.test(id))
+      .sort((a, b) => rankByVersionAndStability(b) - rankByVersionAndStability(a));
+
+    const proTier = usableIds
+      .filter((id) => /pro/i.test(id) && !/flash/i.test(id))
+      .sort((a, b) => rankByVersionAndStability(b) - rankByVersionAndStability(a));
+
+    // 交錯挑選不同等級模型：優先 flash-lite -> flash -> pro，再輪第二順位的不同版本
+    const interleaved = [];
+    const maxRounds = 3;
+    for (let i = 0; i < maxRounds; i += 1) {
+      if (flashLiteTier[i] && !interleaved.includes(flashLiteTier[i])) {
+        interleaved.push(flashLiteTier[i]);
+      }
+      if (flashTier[i] && !interleaved.includes(flashTier[i])) {
+        interleaved.push(flashTier[i]);
+      }
+      if (proTier[i] && !interleaved.includes(proTier[i])) {
+        interleaved.push(proTier[i]);
+      }
+    }
+
+    const finalChain = interleaved.slice(0, 6);
+    if (finalChain.length > 0) {
+      cachedMultiTierChain = finalChain;
+      cachedChainAtMs = now;
+      logger.info('Resolved multi-tier Gemini failover chain from ListModels', {
+        chain: finalChain
+      });
+      return finalChain;
+    }
+    return STATIC_FALLBACK_MODELS;
+  } catch (err) {
+    logger.warn('ListModels exception, using static multi-tier chain', {
+      reason: sanitizeUpstreamMessage(err?.message || String(err), apiKey)
+    });
+    return STATIC_FALLBACK_MODELS;
+  }
+}
+
+function sanitizeUpstreamMessage(rawMsg, apiKey) {
+  let clean = String(rawMsg || '').trim();
+  if (apiKey) {
+    clean = clean.split(apiKey).join('[REDACTED]');
+  }
+  clean = clean.replace(/key=[^&\s]+/gi, 'key=[REDACTED]');
+  return clean || 'Unknown upstream error';
+}
 
 async function callGeminiWithFallback({
   apiKey,
@@ -439,81 +595,100 @@ async function callGeminiWithFallback({
   systemInstruction,
   userParts,
   responseSchema,
-  temperature = 0.25,
+  temperature = DEFAULT_TEMPERATURE,
   maxOutputTokens = DEFAULT_MAX_OUTPUT_TOKENS,
   validateParsed
 }) {
-  let lastHttpStatus = 502;
-  let lastReason = '目前 AI 服務暫時無法完成解析，請稍後再試。';
+  const modelChain = await resolveMultiTierModelChain(apiKey);
 
-  for (const modelName of MODEL_FALLBACK_CHAIN) {
-    // 每個模型最多嘗試 2 次（首次呼叫 + 若遇 503/429/overloaded 等待 800ms 重試 1 次）
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      const outcome = await invokeSingleGeminiCall({
-        apiKey,
-        modelName,
-        systemInstruction,
-        userParts,
-        responseSchema,
-        temperature,
-        maxOutputTokens,
-        validateParsed
-      });
+  let lastHttpStatus = 503;
+  let lastUpstreamStatus = 503;
+  let lastUpstreamMsg = '';
+  let lastModelTried = '';
+  const attemptedSummaries = [];
+  const attemptedModels = [];
 
-      if (outcome.ok) {
-        return {
-          ok: true,
-          parsed: outcome.parsed,
-          usedModel: modelName
-        };
-      }
+  for (let idx = 0; idx < modelChain.length; idx += 1) {
+    const modelName = modelChain[idx];
+    attemptedModels.push(modelName);
+    lastModelTried = modelName;
 
-      logger.warn('Gemini model attempt failed', {
-        uid,
-        modelName,
-        attempt: attempt + 1,
-        status: outcome.status,
-        reason: outcome.upstreamMessage
-      });
+    const outcome = await invokeSingleGeminiCall({
+      apiKey,
+      modelName,
+      systemInstruction,
+      userParts,
+      responseSchema,
+      temperature,
+      maxOutputTokens,
+      validateParsed
+    });
 
-      if (outcome.fatal) {
-        return {
-          ok: false,
-          httpStatus: outcome.status,
-          errorMessage: outcome.userMessage
-        };
-      }
+    if (outcome.ok) {
+      return {
+        ok: true,
+        parsed: outcome.parsed,
+        usedModel: modelName
+      };
+    }
 
-      // 遇到 404 直接跳過，立即換下一個模型
-      if (outcome.isNotFound) {
-        lastHttpStatus = 502;
-        lastReason = `找不到可用的 Gemini 模型（已嘗試：${PRIMARY_MODELS.join(', ')}）。`;
-        break;
-      }
+    const cleanReason = sanitizeUpstreamMessage(outcome.upstreamMessage, apiKey);
+    lastUpstreamStatus = outcome.status || 502;
+    lastUpstreamMsg = cleanReason;
+    attemptedSummaries.push(`${modelName}(${lastUpstreamStatus})`);
 
-      // 遇到 503、429 或 high demand / overloaded 等，等 2 秒重試 1 次；仍失敗則換下一個模型
-      if (outcome.isOverloaded) {
-        lastHttpStatus = outcome.status === 429 ? 429 : 503;
-        lastReason = '目前 Gemini AI 伺服器高負載或請求過於頻繁，系統已自動重試備用模型仍繁忙，請稍候幾秒再試。';
+    logger.warn('Gemini model attempt failed, failing over immediately', {
+      uid,
+      modelName,
+      status: outcome.status,
+      reason: cleanReason
+    });
 
-        if (attempt === 0) {
-          await sleep(RETRY_DELAY_MS);
-          continue;
-        }
-        break;
-      }
+    if (outcome.fatal) {
+      return {
+        ok: false,
+        httpStatus: outcome.status,
+        upstreamStatus: outcome.status,
+        attemptedModels,
+        errorMessage: `${outcome.userMessage}（HTTP ${outcome.status}: ${cleanReason}）`
+      };
+    }
 
-      // 其他錯誤：不於同模型重複重試，直接切換下一個備用模型
-      lastHttpStatus = 502;
-      lastReason = outcome.userMessage || 'AI 解析回應異常，請稍後再試。';
-      break;
+    if (outcome.isNotFound) {
+      // 若快取清單中某模型突然退役 404，清除快取並 0ms 立即換下一個模型
+      cachedMultiTierChain = null;
+      lastHttpStatus = 404;
+      continue;
+    }
+
+    if (outcome.isOverloaded) {
+      lastHttpStatus = outcome.status === 429 ? 429 : 503;
+    } else {
+      lastHttpStatus = outcome.status >= 400 && outcome.status < 600 ? outcome.status : 502;
+    }
+
+    // 若後面還有其他等級備援模型，不傻等同模型重試，僅間隔 180ms (< 300ms) 立即切換至下一等級模型
+    if (idx < modelChain.length - 1) {
+      await sleep(FAST_FAILOVER_DELAY_MS);
     }
   }
 
+  const finalStatus = lastHttpStatus === 404 ? 502 : lastHttpStatus;
+  const friendlyPrefix =
+    finalStatus === 503 || finalStatus === 429
+      ? `AI 服務暫時忙碌 (${finalStatus})，請再按一次重試`
+      : `Gemini API 呼叫失敗 (${finalStatus})`;
+
+  const finalErrorMessage = `${friendlyPrefix}（已依序嘗試跨等級模型：${attemptedSummaries.join(
+    ' → '
+  )}；最後回應 @ ${lastModelTried}: ${lastUpstreamMsg}）`;
+
   return {
     ok: false,
-    httpStatus: lastHttpStatus,
-    errorMessage: lastReason
+    httpStatus: finalStatus,
+    upstreamStatus: lastUpstreamStatus,
+    attemptedModels,
+    errorMessage: finalErrorMessage
   };
 }
 
@@ -523,7 +698,7 @@ async function invokeSingleGeminiCall({
   systemInstruction,
   userParts,
   responseSchema,
-  temperature,
+  temperature = DEFAULT_TEMPERATURE,
   maxOutputTokens = DEFAULT_MAX_OUTPUT_TOKENS,
   validateParsed
 }) {
@@ -531,18 +706,8 @@ async function invokeSingleGeminiCall({
     modelName
   )}:generateContent`;
 
-  const sendGenerateRequest = async (includeThinkingZero) => {
-    const generationConfig = {
-      temperature,
-      maxOutputTokens,
-      responseMimeType: 'application/json',
-      responseSchema
-    };
-    if (includeThinkingZero) {
-      generationConfig.thinkingConfig = { thinkingBudget: 0 };
-    }
-
-    return fetch(endpoint, {
+  try {
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -558,25 +723,17 @@ async function invokeSingleGeminiCall({
             parts: userParts
           }
         ],
-        generationConfig
+        generationConfig: {
+          temperature,
+          maxOutputTokens,
+          responseMimeType: 'application/json',
+          responseSchema
+        }
       }),
-      signal: AbortSignal.timeout(90000)
+      signal: AbortSignal.timeout(PER_MODEL_TIMEOUT_MS)
     });
-  };
 
-  try {
-    let res = await sendGenerateRequest(true);
-    let data = await res.json().catch(() => null);
-
-    // 若該模型不支援 thinkingConfig 回傳 400，自動移除 thinkingConfig 立即重送一次
-    if (
-      !res.ok &&
-      res.status === 400 &&
-      /thinkingConfig|thinkingBudget|thinking|Unknown name/i.test(String(data?.error?.message || ''))
-    ) {
-      res = await sendGenerateRequest(false);
-      data = await res.json().catch(() => null);
-    }
+    const data = await res.json().catch(() => null);
 
     if (!res.ok) {
       const status = res.status;
@@ -609,11 +766,7 @@ async function invokeSingleGeminiCall({
         };
       }
 
-      if (
-        status === 404 ||
-        upstreamStatus === 'NOT_FOUND' ||
-        /not found|is not supported/i.test(upstreamMessage)
-      ) {
+      if (status === 404 || upstreamStatus === 'NOT_FOUND') {
         return {
           ok: false,
           isNotFound: true,

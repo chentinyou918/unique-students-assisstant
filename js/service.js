@@ -534,18 +534,18 @@ async function invokeFocusTermFunction(requestPayload) {
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
+    let errMessage = data?.error || `AI 服務呼叫失敗（HTTP ${response.status}），請稍後再試。`;
     if (response.status === 401) {
-      throw new Error(data?.error || '登入憑證已過期（401），請重新登入 Google 帳號後再試。');
+      errMessage = data?.error || '登入憑證已過期（401），請重新登入 Google 帳號後再試。';
+    } else if (response.status === 413) {
+      errMessage = data?.error || '上傳的 PDF 超過 6 MB 限制，請選擇較小的檔案。';
+    } else if (response.status === 503 || response.status === 429) {
+      errMessage =
+        data?.error || `AI 服務暫時忙碌 (${response.status})，請再按一次重試。`;
     }
-    if (response.status === 413) {
-      throw new Error(data?.error || '上傳的 PDF 超過 6 MB 限制，請選擇較小的檔案。');
-    }
-    if (response.status === 429 || response.status === 503) {
-      throw new Error(
-        data?.error || '目前 Gemini AI 伺服器繁忙，系統已自動重試備用模型仍處於高負載，請稍候幾秒再試。'
-      );
-    }
-    throw new Error(data?.error || `AI 服務呼叫失敗（HTTP ${response.status}），請稍後再試。`);
+    const err = new Error(errMessage);
+    err.httpStatus = response.status;
+    throw err;
   }
 
   if (!data || typeof data !== 'object') {

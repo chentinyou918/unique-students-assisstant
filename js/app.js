@@ -414,9 +414,26 @@ function ensureLoggedInOrWarn() {
    6. AI 投遞箱（PDF 拖曳 <= 6MB、輕量彈窗與確認入庫批次寫入）
    ========================================================================== */
 
-function openAiIngestModal(preloadedPdfFile = null) {
+function setAiModalErrorBanner(message = '') {
+  const banner = document.getElementById('aiModalErrorBanner');
+  if (!banner) return;
+  const clean = String(message || '').trim();
+  if (!clean) {
+    banner.hidden = true;
+    banner.textContent = '';
+    return;
+  }
+  banner.textContent = `⚠️ ${clean}`;
+  banner.hidden = false;
+}
+
+function openAiIngestModal(preloadedPdfFile = null, preserveError = false) {
   const modal = document.getElementById('aiIngestModal');
   if (!modal) return;
+
+  if (!preserveError) {
+    setAiModalErrorBanner('');
+  }
 
   if (preloadedPdfFile) {
     attachPdfToModal(preloadedPdfFile);
@@ -431,6 +448,7 @@ function openAiIngestModal(preloadedPdfFile = null) {
 function closeAiIngestModal() {
   const modal = document.getElementById('aiIngestModal');
   if (modal) modal.hidden = true;
+  setAiModalErrorBanner('');
 }
 
 function attachPdfToModal(file) {
@@ -502,9 +520,12 @@ async function executeAiIngest({ pdfFile = null, text = '', triggerBtn = null })
 
   const cleanText = String(text || '').trim();
   if (!pdfFile && !cleanText) {
+    setAiModalErrorBanner('請先選擇一份 PDF 檔案或貼上文字內容！');
     showToast('請先選擇一份 PDF 檔案或貼上文字內容！', 'warning');
     return;
   }
+
+  setAiModalErrorBanner('');
 
   const dropzone = document.getElementById('aiDropzone');
   const dropHint = document.getElementById('aiDropzoneHint');
@@ -599,12 +620,13 @@ async function executeAiIngest({ pdfFile = null, text = '', triggerBtn = null })
       knowledgeCards: safeCards
     };
 
-    // 清理彈窗輸入並關閉投遞彈窗
+    // 後端回傳 200 成功：強制關閉所有彈窗並立即顯示「AI 解析預覽面板」
     state.modalSelectedPdfFile = null;
     const textInput = document.getElementById('aiTextInput');
     if (textInput) textInput.value = '';
     updateModalPdfUi();
     closeAiIngestModal();
+    closeGenericModal();
 
     if (state.isFocusMode) {
       state.isFocusMode = false;
@@ -619,12 +641,27 @@ async function executeAiIngest({ pdfFile = null, text = '', triggerBtn = null })
     showToast(`AI 解析完成${elapsedTag}！請於確認面板檢查並點擊「確認入庫」。`, 'success');
 
     if (confirmHost) {
+      confirmHost.hidden = false;
       confirmHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   } catch (err) {
     state.pendingIngestDraft = previousDraft;
     renderAiConfirmPanel(confirmHost, state.pendingIngestDraft, state.courses, state.goals);
-    showToast(err.message || 'AI 解析失敗，請稍後重試。', 'error');
+
+    const status = err?.httpStatus;
+    const displayErr =
+      status === 503 || status === 429
+        ? err?.message?.includes('請再按一次重試')
+          ? err.message
+          : `AI 服務暫時忙碌 (${status})，請再按一次重試！（${err?.message || ''}）`
+        : err?.message || 'AI 解析失敗，請再按一次重試。';
+
+    // 若是從側欄直接拖放 PDF 失敗，自動開啟投遞視窗保留該 PDF 與紅字錯誤提示方便一鍵重試
+    if (!triggerBtn && pdfFile) {
+      openAiIngestModal(pdfFile, true);
+    }
+    setAiModalErrorBanner(displayErr);
+    showToast(displayErr, 'error');
   } finally {
     stopStages();
     if (triggerBtn) {
@@ -1113,6 +1150,8 @@ function openGoalFormModal(existingGoal = null) {
           </div>
         </div>
 
+        <div id="gmAiErrorBanner" class="reverse-result-banner is-impossible" style="margin:0 0 12px;" role="alert" hidden></div>
+
         <div id="gmMilestonesContainer" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;"></div>
 
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
@@ -1182,12 +1221,26 @@ function openGoalFormModal(existingGoal = null) {
     const title = document.getElementById('gmTitle')?.value.trim();
     const targetDate = document.getElementById('gmTargetDate')?.value || '';
 
+    const gmErrBanner = document.getElementById('gmAiErrorBanner');
+    const setGmError = (msg) => {
+      if (!gmErrBanner) return;
+      if (!msg) {
+        gmErrBanner.hidden = true;
+        gmErrBanner.textContent = '';
+      } else {
+        gmErrBanner.textContent = `⚠️ ${msg}`;
+        gmErrBanner.hidden = false;
+      }
+    };
+
     if (!title) {
+      setGmError('請先輸入「長期目標名稱」，再執行 AI 拆解里程碑！');
       showToast('請先輸入「長期目標名稱」，再執行 AI 拆解里程碑！', 'warning');
       document.getElementById('gmTitle')?.focus();
       return;
     }
 
+    setGmError('');
     syncDomToDraftMilestones();
     aiBtn.disabled = true;
 
@@ -1217,6 +1270,7 @@ function openGoalFormModal(existingGoal = null) {
       }));
 
       draftMilestones = [...keptDone, ...generated];
+      setGmError('');
       renderDraftMilestonesRows();
       const elapsedTag =
         typeof result?._meta?.elapsedMs === 'number'
@@ -1224,7 +1278,15 @@ function openGoalFormModal(existingGoal = null) {
           : '';
       showToast(`AI 已拆解出具體里程碑${elapsedTag}！您可檢查修改後點擊「儲存長期目標」。`, 'success');
     } catch (err) {
-      showToast(err.message || 'AI 拆解里程碑失敗', 'error');
+      const status = err?.httpStatus;
+      const displayErr =
+        status === 503 || status === 429
+          ? err?.message?.includes('請再按一次重試')
+            ? err.message
+            : `AI 服務暫時忙碌 (${status})，請再按一次重試！（${err?.message || ''}）`
+          : err?.message || 'AI 拆解里程碑失敗，請再按一次重試。';
+      setGmError(displayErr);
+      showToast(displayErr, 'error');
     } finally {
       stopGoalStages();
       aiBtn.disabled = false;
