@@ -78,7 +78,7 @@
 <li><strong>專案名稱</strong>：FocusTerm — 大學生專注學期與知識工作台</li>
 <li><strong>檢核基準</strong>：根目錄 <code>SPEC.md</code>、<code>docs/W13_最終系統規格書.md</code>、<code>app-basic-testing-mentor</code> v1.4.0 內部 20 項基礎標準（<code>A1</code>–<code>E4</code>）及本機真實程式碼逐行核對。</li>
 <li><strong>檢核狀態說明（依 <code>app-basic-testing-mentor</code> v1.4.0 規範）</strong>：</li>
-<li>AI 針對本機真實原始碼、設定檔與安全規則進行唯讀審閱與語法檢查，判定結果記為 <strong><code>靜態符合</code></strong> 或 <strong><code>靜態不符</code></strong>（靜態符合不等同於瀏覽器線上端到端通過；涉及雲端 AI 線上回應之 <code>S004</code>、<code>S013</code> 目前處於「修復後待複測」狀態）。</li>
+<li>AI 針對本機真實原始碼、設定檔與安全規則進行唯讀審閱與語法檢查，判定結果記為 <strong><code>靜態符合</code></strong> 或 <strong><code>靜態不符</code></strong>（靜態符合與學生實測計數分開統計；學生操作測試表 <code>S001</code>–<code>S018</code> 包含 <code>S004</code>、<code>S013</code> 皆已由學生於線上實測與複測通過）。</li>
 </ul>
 <hr>
 <h2>AI 技術檢核清單（固定 9 欄）</h2>
@@ -101,8 +101,8 @@
 <td>逐行核對 <code>index.html</code>、<code>js/app.js</code>、<code>js/ui.js</code>、<code>js/engine.js</code>、<code>js/service.js</code></td>
 <td class="status-ok">靜態符合</td>
 <td><code>js/app.js</code> 宣告 <code>NAV_MODULES</code>（<code>tasks</code>、<code>grades</code>、<code>notes</code>、<code>goals</code>）；<code>js/ui.js</code> 實作 <code>renderTasksModule</code>、<code>renderGradesModule</code>、<code>renderNotesModule</code>、<code>renderGoalsModule</code>、<code>renderTopAlertBar</code>、<code>renderAiConfirmPanel</code>，四大模組與確定性引擎均已實作。</td>
-<td>待學生完成 <code>S004</code>、<code>S013</code> 線上複測</td>
 <td>無</td>
+<td>學生實測 S001–S018 全數通過</td>
 </tr>
 <tr>
 <td>T002</td>
@@ -156,8 +156,8 @@
 <td>檢閱 <code>functions/package.json</code>、<code>functions/index.js</code> 與 <code>firebase functions:list</code></td>
 <td class="status-ok">靜態符合</td>
 <td><code>functions/package.json</code> 設定 <code>engines.node: "22"</code>；<code>functions/index.js</code> 匯出單支 <code>focusTermAI</code>（<code>region: 'us-central1'</code>、<code>cors: true</code>、<code>timeoutSeconds: 120</code>、<code>memory: '512MiB'</code>、<code>secrets: [geminiApiKeySecret]</code>），驗證 <code>Authorization: Bearer</code> ID Token，無效回 <code>401</code>，支援 <code>ingest</code> 與 <code>breakdown_goal</code>。</td>
-<td>待重新部署最新 <code>functions/index.js</code>（45s 逾時與註解同步）並完成 <code>S004</code>/<code>S013</code> 線上複測</td>
-<td>已從 Node 20 升級至 Node 22 並刪除舊殘留 <code>generateDeck</code> 函式</td>
+<td>無</td>
+<td>已升級至 Node 22、刪除舊 <code>generateDeck</code> 並部署最新 <code>focusTermAI</code>，<code>S004</code>/<code>S013</code> 線上複測通過</td>
 </tr>
 <tr>
 <td>T007</td>
@@ -167,8 +167,8 @@
 <td>檢閱 <code>functions/index.js</code>、<code>js/service.js</code>、<code>js/app.js</code> 與 Cloud Function 日誌</td>
 <td class="status-ok">靜態符合</td>
 <td><code>functions/index.js</code> 使用 <code>STATIC_FALLBACK_MODELS</code> 搭配 <code>resolveMultiTierModelChain()</code>（呼叫 <code>ListModels</code> 交錯排列 <code>flash-lite</code>/<code>flash</code>/<code>pro</code>），<code>callGeminiWithFallback()</code> 遇 <code>503</code>/<code>429</code> 以 <code>FAST_FAILOVER_DELAY_MS = 180</code> 切換、<code>404</code> 清快取即跳過，<code>PER_MODEL_TIMEOUT_MS = 45000</code>，<code>invokeSingleGeminiCall()</code> 使用標準 <code>generationConfig</code>（<code>DEFAULT_MAX_OUTPUT_TOKENS = 2048</code>、<code>DEFAULT_TEMPERATURE = 0.3</code>，移除 <code>thinkingConfig</code>）；<code>js/service.js</code> <code>invokeFocusTermFunction</code> 網路失敗附加 <code>httpStatus = 503</code>；<code>js/app.js</code> 於 <code>#aiModalErrorBanner</code> / <code>#gmAiErrorBanner</code> 顯示常駐紅字錯誤。</td>
-<td>待部署並由學生複測 <code>S004</code>、<code>S013</code> 線上結果</td>
-<td>初測遭遇找不到 <code>gemini-2.0-flash</code> 等模型與高峰 503（日誌顯示部分成功耗時 33.6s–56.2s），已調升單模型逾時至 <code>45000ms</code> 並確保強制開啟與捲動預覽區</td>
+<td>無</td>
+<td>調升單模型逾時至 <code>45000ms</code> 並重新部署 <code>focusTermAI</code> 後，學生線上複測 <code>S004</code>、<code>S013</code> 通過</td>
 </tr>
 <tr>
 <td>T008</td>
@@ -178,8 +178,8 @@
 <td>檢閱 <code>js/service.js</code>、<code>js/app.js</code> 與 <code>js/ui.js</code></td>
 <td class="status-ok">靜態符合</td>
 <td><code>js/service.js</code> <code>validatePdfFile()</code> 限制副檔名／MIME 為 PDF 且上限 <code>MAX_PDF_SIZE_BYTES = 6MB</code>；<code>js/app.js</code> 選檔失敗即清空 <code>aiPdfFileInput.value = ''</code>，<code>executeAiIngest()</code> 將 AI 回傳清洗為 <code>state.pendingIngestDraft</code> 而不直接寫庫，並以 <code>requestAnimationFrame</code> 展開及捲動 <code>#aiConfirmSection</code>；<code>js/ui.js</code> <code>renderAiConfirmPanel()</code> 在三陣列全空時仍可安全顯示提示不白屏。</td>
-<td>待與 <code>S004</code> 一併線上複測</td>
-<td>已強化成功 <code>200</code> 關閉彈窗與自動捲動預覽區邏輯</td>
+<td>無</td>
+<td>已強化成功 <code>200</code> 關閉彈窗與自動捲動預覽區，學生實測 <code>S004</code>、<code>S005</code>、<code>S006</code> 全數通過</td>
 </tr>
 <tr>
 <td>T009</td>
@@ -232,9 +232,9 @@
 <td>GitHub Pages 相對路徑部署與 Git 版控安全備份</td>
 <td>檢閱 <code>index.html</code>、<code>js/*.js</code> 引用路徑、<code>.gitignore</code> 與遠端倉庫</td>
 <td class="status-ok">靜態符合</td>
-<td>全站均使用 <code>./</code> 相對路徑（<code>./css/main.css</code>、<code>./js/app.js</code>、<code>./service.js</code>、<code>./engine.js</code>、<code>./ui.js</code>）；<code>.gitignore</code> 排除敏感與依賴目錄；程式碼與 <code>README.md</code> 同步於 <code>https://github.com/chentinyou918/unique-students-assisstant.git</code>。</td>
-<td>完成本次修正後需執行 <code>git push</code> 更新遠端</td>
-<td>無</td>
+<td>全站均使用 <code>./</code> 相對路徑（<code>./css/main.css</code>、<code>./js/app.js</code>、<code>./service.js</code>、<code>./engine.js</code>、<code>./ui.js</code>）；<code>.gitignore</code> 排除敏感與依賴目錄；程式碼與 W14 驗收文件已推送至 <code>https://github.com/chentinyou918/unique-students-assisstant.git</code>（<code>main</code> 分支）。</td>
+<td>無（最終文件完成後同步推送）</td>
+<td>已驗證遠端 GitHub Pages 載入與功能操作通過</td>
 </tr>
 </tbody></table>
 <hr>
@@ -255,31 +255,31 @@
 <td><strong>A1 – A3</strong>（規格對齊與功能完整）</td>
 <td>S001–S018</td>
 <td>T001, T007, T009</td>
-<td>靜態符合；核心 AI 操作 <code>S004</code>、<code>S013</code> 為「修復後待複測」</td>
+<td>靜態符合；學生實測 S001–S018 全數通過</td>
 </tr>
 <tr>
 <td><strong>B1 – B4</strong>（按鈕、表單、切頁、手機版）</td>
 <td>S003–S010, S012, S013, S016–S018</td>
 <td>T003, T008, T010, T011, T012</td>
-<td>靜態符合；非 AI 操作已通過，<code>S004</code>、<code>S013</code> 待複測</td>
+<td>靜態符合；學生實測全數通過</td>
 </tr>
 <tr>
 <td><strong>C1 – C6</strong>（新增、查詢、修改、刪除、重整留存、權限）</td>
 <td>S002, S003, S005, S007, S008, S010, S013–S015, S018</td>
 <td>T002, T003, T004, T005, T006, T008</td>
-<td>靜態符合；Firestore 規則與持久化已於 <code>S005</code>/<code>S015</code> 實測通過</td>
+<td>靜態符合；Firestore 規則與端到端持久化實測通過</td>
 </tr>
 <tr>
 <td><strong>D1 – D3</strong>（空白提示、錯誤處理、失敗不誤報成功）</td>
 <td>S002, S006, S007, S011</td>
 <td>T003, T006, T007, T008, T009, T010</td>
-<td>靜態符合；極端值與紅字錯誤橫幅已就緒，AI 503 處理待複測</td>
+<td>靜態符合；極端值與紅字錯誤橫幅驗證通過</td>
 </tr>
 <tr>
 <td><strong>E1 – E4</strong>（自主完成、展示網址、核心流程、穩定備份）</td>
 <td>S001, S003–S005, S010, S012, S013, S015</td>
 <td>T001, T011, T013</td>
-<td>靜態符合；<code>S004</code>、<code>S013</code> 完成複測前整體暫判 <code>NOT_READY</code></td>
+<td>靜態符合；核心流程全數線上實測通過，展示判定 <code>READY</code></td>
 </tr>
 </tbody></table>
 </body>

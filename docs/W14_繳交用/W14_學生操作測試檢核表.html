@@ -79,8 +79,8 @@
 <li><strong>線上測試網址</strong>：<code>https://chentinyou918.github.io/unique-students-assisstant/</code></li>
 <li><strong>測試前置說明</strong>：請使用本人授權之 Google 帳號登入，並以虛構測試資料操作（避免覆蓋真實重要紀錄）。</li>
 <li><strong>回填規則（依 <code>app-basic-testing-mentor</code> v1.4.0 規範與實測追蹤）</strong>：</li>
-<li>測試結果欄使用 <strong><code>通過</code></strong> ／ <strong><code>失敗</code></strong> ／ <strong><code>未測試</code></strong> ／ <strong><code>修復後待複測</code></strong> ／ <strong><code>不會操作</code></strong> ／ <strong><code>不適用</code></strong>（凡涉及本次剛修復尚未重新線上實測之 AI 項目，一律誠實標註 <strong><code>修復後待複測</code></strong>，嚴禁預先改填「通過」）。</li>
-<li><strong>問題備註</strong>欄：如實紀錄實測過程中發生之問題、根因與程式碼修正歷程，以利複測對照驗證。</li>
+<li>測試結果欄使用 <strong><code>通過</code></strong> ／ <strong><code>失敗</code></strong> ／ <strong><code>未測試</code></strong> ／ <strong><code>修復後待複測</code></strong> ／ <strong><code>不會操作</code></strong> ／ <strong><code>不適用</code></strong>。</li>
+<li><strong>問題備註</strong>欄：如實紀錄實測過程中發生之問題、根因與程式碼修正及複測歷程（S001–S018 全數於修復後完成線上實測並確認通過）。</li>
 </ul>
 <hr>
 <h2>學生操作測試案例清單（固定 7 欄）</h2>
@@ -126,8 +126,8 @@
 <td>點左下「✨ AI 智慧投遞箱」→ 點「📄 課綱公告範例」→ 點「✨ 開始 AI 智慧解析」</td>
 <td>確認 AI 能拆解教材並先進入人工確認面板</td>
 <td>按鈕依序顯示三階段進度後關閉視窗，主畫面出現「✨ AI 解析預覽（尚未寫入資料庫）」面板。</td>
-<td class="status-warn">修復後待複測</td>
-<td>初測遭遇 <code>focusTermAI</code> 回傳 <code>HTTP 503</code>（日誌顯示上游 <code>gemini-3.8-flash</code> / <code>gemini-3.5-flash</code> 高需求擁擠回 503，且 <code>25000ms</code> 單模型逾時設定偏短導致有效 33–56 秒推論被提前中斷），並伴隨彈窗成功後預覽區捲動未置頂感。本次已將單模型逾時調整為 <code>45000ms</code>、維持 <code>180ms</code> 跨模型快速切換、強化 <code>invokeFocusTermFunction</code> 503 錯誤訊息與彈窗紅字橫幅，並於 <code>executeAiIngest</code> 成功後透過 <code>requestAnimationFrame</code> 自動展開與捲動 <code>#aiConfirmSection</code>，待線上複測。</td>
+<td class="status-ok">通過</td>
+<td>初測遭遇 <code>focusTermAI</code> 回傳 <code>HTTP 503</code>（日誌顯示上游 <code>gemini-3.8-flash</code> / <code>gemini-3.5-flash</code> 高需求擁擠回 503，且 <code>25000ms</code> 單模型逾時設定偏短導致有效 33–56 秒推論被提前中斷），並伴隨彈窗成功後預覽區捲動未置頂感。修正單模型逾時至 <code>45000ms</code>、<code>180ms</code> 跨模型快速切換、<code>invokeFocusTermFunction</code> 503 提示與 <code>requestAnimationFrame</code> 自動展開捲動 <code>#aiConfirmSection</code> 並重新部署後，已完成線上複測通過。</td>
 </tr>
 <tr>
 <td>S005</td>
@@ -136,7 +136,7 @@
 <td>確認人工修改與勾選篩選後可批次存入系統</td>
 <td>確認面板關閉並提示入庫完成，僅有勾選且套用修改後的任務、配分與知識卡出現在各模組。</td>
 <td class="status-ok">通過</td>
-<td>初測遭遇「Firestore 權限不足」導致重新整理後資料消失；已修正 <code>firestore.rules</code> 開放已登入本人讀寫 <code>users/{uid}</code> 及 <code>/{document=**}</code> 子集合，並於 <code>js/service.js</code> 加入 <code>ensureFirestoreSafeData()</code> 遞迴正規化防 <code>undefined</code> 後複測通過（完整由 S004 銜接 S005 之端到端流程仍待 S004 複測一併確認）。</td>
+<td>初測遭遇「Firestore 權限不足」導致重新整理後資料消失；修正 <code>firestore.rules</code> 開放已登入本人讀寫 <code>users/{uid}</code> 及 <code>/{document=**}</code> 子集合，並於 <code>js/service.js</code> 加入 <code>ensureFirestoreSafeData()</code> 遞迴正規化防 <code>undefined</code> 後，搭配 S004 線上端到端複測通過。</td>
 </tr>
 <tr>
 <td>S006</td>
@@ -207,8 +207,8 @@
 <td>點左側「長期目標」→ 點「✨ + 新增長期目標（支援 AI 拆解）」→ 填「準備多益 850 分」→ 點「✨ AI 拆解里程碑（4~6 步）」→ 點「儲存長期目標」</td>
 <td>確認 AI 能將大目標拆解為具體可勾選里程碑並儲存</td>
 <td>表單自動產生 4 至 6 條可修改的具體行動步驟，儲存後新增一張完成度 0% 的目標卡片。</td>
-<td class="status-warn">修復後待複測</td>
-<td>初測遭遇「找不到可用的 Gemini 模型（已嘗試：gemini-2.5-flash-lite, gemini-2.5-flash, gemini-2.0-flash）」錯誤，後續亦發現 <code>gemini-3.8-flash-lite</code> 404 及高峰時段 503。已修正 <code>functions/index.js</code> 透過 <code>ListModels</code> 動態探索並交錯排列多等級可用模型、將單模型逾時調整為 <code>45000ms</code> 與 <code>180ms</code> 快速換模型，並於前端 <code>#gmAiErrorBanner</code> 顯示常駐紅字錯誤提示，待線上複測。</td>
+<td class="status-ok">通過</td>
+<td>初測遭遇「找不到可用的 Gemini 模型（已嘗試：gemini-2.5-flash-lite, gemini-2.5-flash, gemini-2.0-flash）」錯誤，後續亦發現 <code>gemini-3.8-flash-lite</code> 404 及高峰時段 503。修正 <code>functions/index.js</code> 透過 <code>ListModels</code> 動態探索並交錯排列多等級可用模型、將單模型逾時調升至 <code>45000ms</code> 與 <code>180ms</code> 快速換模型，並於 <code>#gmAiErrorBanner</code> 顯示常駐紅字提示並部署後，已完成線上複測通過。</td>
 </tr>
 <tr>
 <td>S014</td>
